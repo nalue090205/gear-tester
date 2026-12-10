@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>감속기 테스터</title>
+<title>감속기 테스터 기록</title>
 <meta name="theme-color" content="#1F4AA8">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
@@ -25,12 +25,14 @@
   --brass-ink: #7E5A12;
   --brass-wash: #F7EEDB;
   --red: #B8322A;
-  --red-ink: #93261F;
   --red-wash: #FBEAE8;
   --green: #2D7A4B;
   --green-wash: #E4F2E9;
   --amber-ink: #8A5D00;
   --amber-wash: #FFF3D4;
+  --dial: #101418;
+  --dial-brass: #E0AA48;
+  --dial-blue: #6896FF;
   --r-s: 6px;
   --r-m: 10px;
   --font: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
@@ -44,25 +46,43 @@ body {
   font: 15.5px/1.55 var(--font);
   font-variant-numeric: tabular-nums;
 }
-button, input, select { font: inherit; color: inherit; }
+button, input { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[hidden] { display: none !important; }
+h2 { margin: 0; font-size: 17px; font-weight: 700; }
+h3 { margin: 0; font-size: 15px; font-weight: 700; }
+p { margin: 0; }
 
-/* ── header ── */
+/* ── 위쪽 줄 ── */
 .top {
-  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-  padding: 14px 24px;
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 12px 20px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
-.top h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+.top h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.top h1 span { font-weight: 500; color: var(--ink-3); margin-left: 4px; }
 .top .spacer { flex: 1; }
-.conn { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 14px; }
-.conn .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); flex: none; }
-.conn[data-state="connected"] .dot { background: var(--green); }
-.conn[data-state="connecting"] .dot, .conn[data-state="reconnecting"] .dot { background: var(--brass); }
-.conn[data-state="demo"] .dot { background: var(--blue); }
+.who { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 14px; }
+.who b { color: var(--ink); font-weight: 600; }
 
+/* 블루투스 표시: 끊기면 빗금 (테스터기 화면과 같은 모양) */
+.bt {
+  --bt-bg: var(--panel);
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 12px 3px 8px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--bt-bg);
+  color: var(--ink-3); font-size: 13.5px; white-space: nowrap;
+}
+.bt svg { width: 16px; height: 20px; flex: none; }
+.bt .knock { stroke: var(--bt-bg); }
+.bt[data-state="on"] { --bt-bg: var(--blue-wash); color: var(--blue); border-color: #BCD0F0; }
+.bt[data-state="demo"] { --bt-bg: var(--blue-wash); color: var(--blue); border-color: #BCD0F0; }
+.bt[data-state="busy"] { --bt-bg: var(--brass-wash); color: var(--brass-ink); border-color: #E7D3A6; }
+.bt[data-state="on"] .cut, .bt[data-state="demo"] .cut { display: none; }
+
+/* ── 버튼·입력 ── */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: 40px; padding: 0 16px;
@@ -73,538 +93,414 @@ button, input, select { font: inherit; color: inherit; }
 .btn:disabled { cursor: not-allowed; opacity: .45; }
 .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
 .btn.primary:hover { background: var(--blue-ink); }
-.btn.stop { background: var(--red); border-color: var(--red); color: #fff; min-height: 48px; padding: 0 22px; font-size: 16px; }
-.btn.stop:hover { background: var(--red-ink); }
-.btn.quiet { border-color: transparent; background: transparent; color: var(--blue); }
+.btn.danger { border-color: #E4B4AF; color: var(--red); }
+.btn.danger:hover { background: var(--red-wash); }
+.btn.danger.armed { background: var(--red); border-color: var(--red); color: #fff; }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--blue); min-height: 34px; padding: 0 10px; }
 .btn.quiet:hover { background: var(--blue-wash); }
-
-.banner {
-  margin: 16px 24px 0; padding: 12px 16px;
-  border: 1px solid #E8C873; border-radius: var(--r-s);
-  background: var(--amber-wash); color: #4D3700; font-size: 14.5px;
-}
-.banner[hidden] { display: none; }
-
-/* ── layout ── */
-main {
-  display: grid; gap: 20px;
-  grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
-  padding: 20px 24px 32px;
-  max-width: 1320px; margin: 0 auto;
-}
-section.panel {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--r-m);
-  padding: 20px 22px 22px;
-  min-width: 0;
-}
-section.panel > h2 { margin: 0 0 16px; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
-.live-col { display: grid; gap: 20px; align-content: start; min-width: 0; }
-
-/* ── form ── */
-.field { margin: 0 0 18px; }
-.field > .label, .field > label.label { display: block; font-size: 14px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
-.help { margin: 6px 0 0; font-size: 13.5px; color: var(--ink-3); line-height: 1.5; }
-.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-s); overflow: hidden; background: var(--panel); }
-.seg label { position: relative; }
-.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.seg span { display: block; padding: 8px 16px; min-width: 64px; text-align: center; font-weight: 600; font-size: 15px; border-left: 1px solid var(--line); }
-.seg label:first-child span { border-left: 0; }
-.seg input:checked + span { background: var(--blue); color: #fff; }
-.seg input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: -3px; }
-
-.ratio-row { display: flex; align-items: center; gap: 10px; }
-.ratio-row input {
-  width: 168px; height: 48px; padding: 0 12px;
-  font-size: 24px; font-weight: 600; text-align: right;
+.btn.wide { width: 100%; }
+.field { display: grid; gap: 4px; margin-bottom: 12px; }
+.field span { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.field input {
+  min-height: 44px; padding: 0 12px;
   border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--panel);
 }
-.ratio-row .suffix { font-size: 22px; font-weight: 600; color: var(--ink-2); }
-.ratio-row input[aria-invalid="true"] { border-color: var(--red); background: var(--red-wash); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.chips button {
-  border: 1px solid var(--line); background: var(--well); border-radius: 999px;
-  padding: 3px 11px; font-size: 13.5px; cursor: pointer; color: var(--ink-2);
+.field input:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 3px var(--blue-wash); }
+
+main { max-width: 1180px; margin: 0 auto; padding: 20px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); padding: 18px 20px; }
+.muted { color: var(--ink-3); }
+.small { font-size: 13.5px; }
+.err { color: var(--red); font-size: 14px; min-height: 1.4em; margin: 2px 0 10px; }
+.banner { padding: 10px 14px; border-radius: var(--r-s); background: var(--amber-wash); color: var(--amber-ink); font-size: 14px; }
+.banner.info { background: var(--blue-wash); color: var(--blue-ink); }
+
+/* ── 로그인 ── */
+.login { display: grid; place-items: start center; padding-top: 6vh; }
+.login .card { width: min(400px, 100%); padding: 24px; }
+.login h2 { font-size: 21px; margin-bottom: 4px; }
+.login .lead { color: var(--ink-2); margin-bottom: 18px; font-size: 14.5px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 16px; border: 1px solid var(--line-strong); border-radius: var(--r-s); overflow: hidden; }
+.tabs button { min-height: 40px; border: 0; background: var(--panel); cursor: pointer; font-weight: 600; color: var(--ink-2); }
+.tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
+.store-note { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-3); }
+
+/* ── 본문 ── */
+.grid { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 20px; align-items: start; }
+@media (max-width: 860px) {
+  .grid { grid-template-columns: 1fr; }
+  main { padding: 12px; }
+  .top { padding: 10px 12px; }
 }
-.chips button:hover { border-color: var(--blue); color: var(--blue-ink); }
-.chips button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-wash); color: var(--blue-ink); font-weight: 600; }
-.msg { margin: 8px 0 0; font-size: 14px; line-height: 1.5; }
-.msg:empty { display: none; }
-.msg.error { color: var(--red-ink); font-weight: 600; }
-.msg.warn { color: var(--amber-ink); }
+.card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.card-head .spacer { flex: 1; }
+.dev-status { color: var(--ink-2); font-size: 14.5px; margin-bottom: 12px; }
+.dev-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; gap: 5px; padding: 3px 9px; border-radius: var(--r-s); background: var(--well); border: 1px solid var(--line); font-size: 13.5px; }
+.chip i { font-style: normal; color: var(--ink-3); }
 
-select, .num {
-  height: 40px; padding: 0 10px;
-  border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--panel);
+/* 테스트 중 (테스터기 원형 화면을 줄인 모양) */
+.live { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.live-top { display: flex; align-items: center; gap: 14px; }
+.dial { width: 132px; height: 132px; flex: none; }
+.dial .face { fill: var(--dial); }
+.dial .tick { stroke: #4A535D; stroke-width: 1.4; }
+.dial .tick.major { stroke: #A4ACB4; stroke-width: 2; }
+.dial .needle { stroke: var(--dial-brass); stroke-width: 4; stroke-linecap: round; }
+.dial .hub { fill: var(--dial-brass); }
+.dial .tgt { fill: none; stroke: var(--dial-blue); stroke-width: 2.4; }
+.live-num { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.live-sub { color: var(--ink-2); font-size: 14px; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: var(--well); color: var(--ink-2); border: 1px solid var(--line); }
+.badge.run { background: var(--green-wash); color: var(--green); border-color: #BFE0CB; }
+.badge.cut { background: var(--amber-wash); color: var(--amber-ink); border-color: #F0D9A0; }
+.badge.demo { background: var(--blue-wash); color: var(--blue-ink); border-color: #BCD0F0; }
+.evlist { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13.5px; }
+.evlist li { display: grid; grid-template-columns: 56px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.evlist li span:first-child { color: var(--ink-3); }
+
+/* 그래프 */
+.chart { width: 100%; height: auto; display: block; margin-top: 10px; }
+.chart .grid-l { stroke: #E3E7EB; stroke-width: 1; }
+.chart .axis { fill: var(--ink-3); font-size: 11px; }
+.chart .trace { fill: none; stroke: var(--blue); stroke-width: 2; stroke-linejoin: round; }
+.chart .done { fill: var(--brass); }
+.chart .abort { fill: #D9822B; }
+.chart .zero { stroke: var(--ink-3); stroke-dasharray: 4 4; }
+.chart .chg { stroke: var(--brass); stroke-width: 2; }
+.chart .empty { fill: var(--ink-3); font-size: 13px; }
+
+/* 기록 목록 */
+.hist { list-style: none; margin: 0; padding: 0; }
+.hist li + li { border-top: 1px solid var(--line); }
+.hist button {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center;
+  width: 100%; padding: 12px 6px; border: 0; background: none; text-align: left; cursor: pointer; border-radius: var(--r-s);
 }
-.num { width: 130px; text-align: right; }
-.num[aria-invalid="true"] { border-color: var(--red); background: var(--red-wash); }
-.inline { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.hist button:hover { background: var(--well); }
+.hist .when { font-weight: 600; }
+.hist .what { color: var(--ink-2); font-size: 14px; }
+.hist .side { grid-row: span 2; text-align: right; font-size: 13.5px; color: var(--ink-3); display: grid; gap: 4px; justify-items: end; }
+.empty-note { padding: 26px 8px; text-align: center; color: var(--ink-3); }
 
-/* 드라이버 DIP 스위치: 실물처럼 빨간 몸체, 흰 손잡이, 아래가 ON */
-.dipwrap { display: inline-block; padding: 12px; background: #1E2226; border-radius: var(--r-m); }
-.dipbody { background: #E0344A; border-radius: 6px; padding: 10px 12px 8px; }
-.levers, .dipnums { display: flex; gap: 8px; }
-.lever {
-  width: 38px; height: 66px; padding: 0; border: 0; border-radius: 4px; cursor: pointer;
-  background: #B5182E; position: relative; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .35);
+/* 기록 자세히 */
+.detail-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.detail-head h2 { font-size: 19px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 6px 0 18px; }
+@media (max-width: 640px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--well); }
+.stat b { display: block; font-size: 20px; letter-spacing: -0.01em; }
+.stat span { font-size: 13px; color: var(--ink-3); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 18px; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+table.kv, table.ev { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.kv th, table.kv td, table.ev th, table.ev td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.kv th { color: var(--ink-3); font-weight: 500; width: 42%; }
+table.ev th { color: var(--ink-3); font-weight: 500; }
+table.ev td:first-child { color: var(--ink-3); white-space: nowrap; width: 72px; }
+.ev-scroll { max-height: 360px; overflow: auto; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+  max-width: calc(100% - 32px); padding: 10px 16px; border-radius: var(--r-s);
+  background: var(--ink); color: #fff; font-size: 14.5px; opacity: 0; pointer-events: none; transition: opacity .2s;
 }
-.lever .knob {
-  position: absolute; left: 5px; right: 5px; top: 5px; height: 28px;
-  background: #F4F4F2; border-radius: 3px; transition: top .12s;
-}
-.lever[aria-checked="true"] .knob { top: 33px; }
-.lever:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; }
-.dipnums { margin-top: 6px; }
-.dipnums span { width: 38px; text-align: center; color: #FFFFFF; font-weight: 700; font-size: 17px; }
-.dipfoot { display: flex; justify-content: space-between; color: #FFFFFF; font-weight: 800; font-size: 15px; margin-top: 2px; }
-.dip-side { display: grid; gap: 8px; align-content: start; }
-.dip-side .unit { font-weight: 600; color: var(--ink-2); }
-.dip-pending { margin: 10px 0 0; color: var(--amber-ink); font-weight: 600; font-size: 14px; }
-.dip-pending[hidden] { display: none; }
-.dip-result { margin-top: 12px; padding: 12px 14px; border-radius: var(--r-s); background: var(--well); font-size: 15px; line-height: 1.6; }
-.dip-result:empty { display: none; }
-.dip-result strong { font-size: 17px; }
-.dip-alert { margin-top: 8px; padding: 11px 14px; border-radius: var(--r-s); font-size: 14.5px; line-height: 1.5; }
-.dip-alert.danger { background: var(--red-wash); color: var(--red-ink); border: 1px solid #E8A9A4; font-weight: 600; }
-.dip-alert.caution { background: var(--amber-wash); color: #5A4110; border: 1px solid #E8C873; }
-.dip-alert.info { background: var(--well); color: var(--ink-2); }
-
-.toggle { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
-.toggle input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--blue); flex: none; }
-.toggle strong { font-weight: 600; }
-
-details.adv { border-top: 1px solid var(--line); padding-top: 12px; margin-bottom: 16px; }
-details.adv summary { cursor: pointer; font-weight: 600; color: var(--ink-2); font-size: 14.5px; }
-details.adv .inline { margin-top: 12px; }
-
-dl.calc {
-  display: grid; grid-template-columns: auto 1fr; gap: 6px 16px;
-  margin: 0 0 18px; padding: 12px 14px;
-  background: var(--well); border-radius: var(--r-s); font-size: 14px;
-}
-dl.calc dt { color: var(--ink-3); }
-dl.calc dd { margin: 0; text-align: right; font-weight: 600; }
-
-.apply-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.apply-row .btn { min-width: 120px; min-height: 46px; font-size: 16px; }
-.apply-state { font-size: 14px; color: var(--ink-2); }
-.apply-state[data-kind="ok"] { color: var(--green); font-weight: 600; }
-.apply-state[data-kind="pending"] { color: var(--amber-ink); font-weight: 600; }
-
-/* ── live ── */
-.live-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; }
-.wheel { position: relative; width: 300px; height: 300px; }
-.wheel svg { width: 100%; height: 100%; display: block; }
-.wheel .face { fill: #FFFFFF; stroke: var(--line-strong); stroke-width: 1.5; }
-.wheel .tick { stroke: #3A4450; stroke-width: 1; }
-.wheel .tick.mid { stroke-width: 1.5; }
-.wheel .tick.major { stroke: var(--ink); stroke-width: 2.2; }
-.wheel .tlabel { font: 600 12px var(--font); fill: var(--ink-2); text-anchor: middle; dominant-baseline: central; }
-.wheel .arc { fill: none; stroke: var(--brass); stroke-width: 10; stroke-linecap: round; opacity: .55; }
-.wheel .arc-full { fill: none; stroke: var(--brass); stroke-width: 10; opacity: .35; }
-.wheel .tgt-mark { fill: var(--brass); }
-.wheel .needle { stroke: var(--blue); stroke-width: 3.5; stroke-linecap: round; }
-.wheel .hub { fill: var(--blue); }
-.wheel .needle-g { transition: transform .16s linear; }
-.wheel .readout {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  text-align: center; pointer-events: none; width: 168px;
-}
-.readout .now { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
-.readout .turns { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
-
-.facts { display: grid; gap: 14px; min-width: 0; }
-.fact .k { font-size: 13.5px; color: var(--ink-3); }
-.fact .v { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
-.fact .v.brass { color: var(--brass-ink); }
-.fact .v small { font-size: 15px; font-weight: 600; color: var(--ink-2); margin-left: 4px; letter-spacing: 0; }
-.mode-chip {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 5px 12px; border-radius: 999px; background: var(--well); border: 1px solid var(--line);
-  font-weight: 600; font-size: 15px;
-}
-.mode-chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); }
-.mode-chip[data-mode="I"] i { background: var(--green); }
-.mode-chip[data-mode="J"] i, .mode-chip[data-mode="M"] i { background: var(--blue); }
-.mode-chip[data-mode="L"] i, .mode-chip[data-mode="F"] i { background: var(--brass); }
-
-.lock {
-  margin-top: 18px; padding: 12px 14px; border-radius: var(--r-s);
-  background: var(--brass-wash); color: #5A4110; font-size: 14.5px;
-}
-.lock[hidden] { display: none; }
-
-.live-bottom { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
-.joy { display: grid; gap: 6px; justify-items: center; }
-.joy-pad { width: 120px; height: 120px; touch-action: none; user-select: none; }
-.joy-pad .box { fill: var(--well); stroke: var(--line-strong); }
-.joy-pad .cross { stroke: var(--line-strong); stroke-width: 1; }
-.joy-pad .thr { stroke: var(--brass); stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
-.joy-pad .dz { fill: none; stroke: var(--ink-3); stroke-dasharray: 2 3; }
-.joy-pad .ball { fill: var(--blue); }
-.joy-pad .press { fill: none; stroke: var(--blue); stroke-width: 3; opacity: 0; }
-.joy-pad.pressed .press { opacity: 1; }
-.joy-pad.interactive { cursor: grab; }
-.joy .cap { font-size: 13px; color: var(--ink-3); text-align: center; max-width: 160px; }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-
-.log { max-height: 220px; overflow: auto; margin: 0; padding: 0; list-style: none; font-size: 14px; }
-.log li { display: grid; grid-template-columns: 70px 1fr; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--well); }
-.log li time { color: var(--ink-3); }
-.log li.err { color: var(--red-ink); }
-.log li.ok { color: var(--green); }
-.log:empty::before { content: "아직 기록이 없어요."; color: var(--ink-3); }
-
-.demo-keys { font-size: 13px; color: var(--ink-3); margin-top: 8px; }
-.demo-keys[hidden] { display: none; }
-kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; background: var(--panel); }
-
-@media (max-width: 1080px) {
-  .live-top { grid-template-columns: 1fr; justify-items: center; }
-  .facts { width: 100%; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
-}
-@media (max-width: 880px) {
-  main { grid-template-columns: 1fr; padding: 14px 12px 28px; }
-  .top { padding: 12px 14px; }
-  .banner { margin: 12px 12px 0; }
-  .wheel { width: 264px; height: 264px; }
-  .live-bottom { grid-template-columns: 1fr; justify-items: center; }
-  .actions { justify-content: center; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wheel .needle-g, .lever .knob { transition: none; }
-}
+.toast.show { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>감속기 테스터</h1>
+  <h1>감속기 테스터<span>기록</span></h1>
   <div class="spacer"></div>
-  <div class="conn" id="conn" data-state="idle" aria-live="polite"><span class="dot"></span><span id="connText">연결 안 됨</span></div>
-  <button class="btn primary" id="btnConnect" type="button">연결</button>
-  <button class="btn quiet" id="btnDemo" type="button">데모 보기</button>
+  <div class="bt" id="bt" data-state="off" role="status" aria-live="polite">
+    <svg viewBox="0 0 16 20" aria-hidden="true">
+      <path d="M4 5.5 L12 13.5 L8 17.5 V2.5 L12 6.5 L4 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <line class="cut knock" x1="2" y1="18.5" x2="14" y2="1.5" stroke-width="4.2" stroke-linecap="round"/>
+      <line class="cut" x1="2" y1="18.5" x2="14" y2="1.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+    </svg>
+    <span id="btText">연결 안 됨</span>
+  </div>
+  <div class="who" id="who" hidden><b id="whoId"></b><button class="btn quiet" id="btnLogout" type="button">로그아웃</button></div>
 </header>
 
-<div class="banner" id="banner" role="status" hidden></div>
-
 <main>
-  <section class="panel" aria-labelledby="hSettings">
-    <h2 id="hSettings">감속기 설정</h2>
-
-    <div class="field" role="radiogroup" aria-labelledby="lGear">
-      <span class="label" id="lGear">감속기 종류</span>
-      <div class="seg">
-        <label><input type="radio" name="gear" value="H" checked><span>하모닉</span></label>
-        <label><input type="radio" name="gear" value="P"><span>유성</span></label>
-        <label><input type="radio" name="gear" value="C"><span>기타</span></label>
+  <!-- 로그인 -->
+  <section class="login" id="viewLogin" hidden>
+    <div class="card">
+      <h2 id="authTitle">로그인</h2>
+      <p class="lead">로그인하면 테스트 기록이 내 아이디에 저장돼요.</p>
+      <div class="tabs" role="tablist" aria-label="로그인 또는 회원가입">
+        <button type="button" role="tab" id="tabIn" aria-selected="true">로그인</button>
+        <button type="button" role="tab" id="tabUp" aria-selected="false">회원가입</button>
       </div>
-    </div>
-
-    <div class="field">
-      <label class="label" for="ratio">감속비</label>
-      <div class="ratio-row">
-        <input id="ratio" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="100" aria-describedby="ratioMsg">
-        <span class="suffix">: 1</span>
-      </div>
-      <div class="chips" id="chips" aria-label="자주 쓰는 감속비"></div>
-      <p class="msg" id="ratioMsg" aria-live="polite"></p>
-    </div>
-
-    <div class="field">
-      <span class="label" id="lDip">드라이버 DIP 스위치</span>
-      <p class="help" style="margin:0 0 10px">드라이버 옆면 스위치와 똑같이 눌러서 맞추고 확인을 누르세요. 손잡이가 아래로 가면 ON이에요.</p>
-      <div class="inline">
-        <div class="dipwrap">
-          <div class="dipbody" role="group" aria-labelledby="lDip">
-            <div class="levers" id="levers"></div>
-            <div class="dipnums" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
-            <div class="dipfoot" aria-hidden="true"><span>ON↓</span><span>DIP</span></div>
-          </div>
-        </div>
-        <div class="dip-side">
-          <label class="label" for="rated" style="margin:0">모터 정격 전류 (모터 라벨 값)</label>
-          <div><input class="num" id="rated" type="text" inputmode="decimal" placeholder="예: 1.5" style="width:96px"> <span class="unit">A</span></div>
-          <button class="btn" id="btnDip" type="button">확인</button>
-        </div>
-      </div>
-      <p class="dip-pending" id="dipPending" hidden>스위치를 바꿨어요. 확인을 눌러야 반영돼요.</p>
-      <div class="dip-result" id="dipResult" aria-live="polite"></div>
-      <div id="dipAlerts" aria-live="polite"></div>
-    </div>
-
-    <div class="field">
-      <label class="label" for="spr">모터</label>
-      <select id="spr">
-        <option value="200" selected>1.8° (1회전 200스텝)</option>
-        <option value="400">0.9° (1회전 400스텝)</option>
-      </select>
-    </div>
-
-    <div class="field">
-      <label class="toggle"><input type="checkbox" id="rev" checked>
-        <span><strong>출력 방향 반전</strong>
-          <span class="help" id="revHelp" style="display:block"></span></span>
-      </label>
-    </div>
-
-    <div class="field" role="radiogroup" aria-labelledby="lStep">
-      <span class="label" id="lStep">각도 조정 단위 (조이스틱 위/아래 한 번)</span>
-      <div class="seg">
-        <label><input type="radio" name="step" value="0.1"><span>0.1°</span></label>
-        <label><input type="radio" name="step" value="1" checked><span>1°</span></label>
-        <label><input type="radio" name="step" value="10"><span>10°</span></label>
-      </div>
-    </div>
-
-    <details class="adv" id="adv">
-      <summary>고급 설정</summary>
-      <div class="inline">
-        <div>
-          <label class="label" for="maxHz" style="display:block;font-size:14px;font-weight:600;color:var(--ink-2);margin-bottom:6px">최대 펄스 속도 (Hz)</label>
-          <input class="num" id="maxHz" type="text" inputmode="numeric" value="20000" aria-describedby="advMsg">
-        </div>
-        <div>
-          <label class="label" for="maxRpm" style="display:block;font-size:14px;font-weight:600;color:var(--ink-2);margin-bottom:6px">모터 최고 속도 (rpm)</label>
-          <input class="num" id="maxRpm" type="text" inputmode="decimal" value="300" aria-describedby="advMsg">
-        </div>
-        <div>
-          <label class="label" for="acc" style="display:block;font-size:14px;font-weight:600;color:var(--ink-2);margin-bottom:6px">가속도 (rpm/초)</label>
-          <input class="num" id="acc" type="text" inputmode="decimal" value="600" aria-describedby="advMsg accHelp">
-        </div>
-      </div>
-      <p class="help" id="accHelp">탈조가 나면(소리만 나고 안 돌거나, 왕복했는데 위치가 밀리면) 모터 최고 속도와 가속도를 낮추고, 위 DIP 스위치에서 드라이버 전류를 모터 정격에 맞추세요.</p>
-      <p class="help" id="accNote" hidden>연결된 기기의 펌웨어가 예전 버전이라 가속도는 보내지 않아요. 펌웨어 1.1.0을 올리면 가속도와 탈조 방지 기능을 쓸 수 있어요.</p>
-      <p class="msg error" id="advMsg" aria-live="polite"></p>
-    </details>
-
-    <dl class="calc" id="calc">
-      <dt>출력 1회전 펄스</dt><dd id="cPpr">-</dd>
-      <dt>출력 1°당 펄스</dt><dd id="cPpd">-</dd>
-      <dt>1펄스에 움직이는 각도</dt><dd id="cRes">-</dd>
-      <dt>최고 출력 속도</dt><dd id="cMax">-</dd>
-      <dt>각도 이동 속도</dt><dd id="cMove">-</dd>
-      <dt>최고 속도까지</dt><dd id="cRamp">-</dd>
-    </dl>
-
-    <div class="apply-row">
-      <button class="btn primary" id="btnApply" type="button" disabled>적용</button>
-      <span class="apply-state" id="applyState" aria-live="polite">연결하면 적용할 수 있어요.</span>
+      <form id="formAuth" novalidate>
+        <label class="field"><span>아이디</span>
+          <input id="inId" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" required></label>
+        <label class="field"><span>비밀번호</span>
+          <input id="inPw" type="password" autocomplete="current-password" required></label>
+        <label class="field" id="rowPw2" hidden><span>비밀번호 확인</span>
+          <input id="inPw2" type="password" autocomplete="new-password"></label>
+        <p class="err" id="authErr" role="alert"></p>
+        <button class="btn primary wide" id="btnAuth" type="submit">로그인</button>
+      </form>
+      <p class="store-note" id="storeNote"></p>
     </div>
   </section>
 
-  <div class="live-col">
-    <section class="panel" aria-labelledby="hLive">
-      <h2 id="hLive">실시간 상태</h2>
-      <div class="live-top">
-        <div class="wheel" id="wheel">
-          <svg viewBox="-170 -170 340 340" role="img" aria-labelledby="wheelTitle">
-            <title id="wheelTitle">출력축 각도 눈금판</title>
-            <circle class="face" r="160"></circle>
-            <g id="ticks"></g>
-            <circle class="arc-full" id="arcFull" r="132" style="display:none"></circle>
-            <path class="arc" id="arc" d=""></path>
-            <path class="tgt-mark" id="tgtMark" d="M0,-160 L-7,-170 L7,-170 Z"></path>
-            <g class="needle-g" id="needle">
-              <line class="needle" x1="0" y1="-122" x2="0" y2="-162"></line>
-              <circle class="hub" cy="-122" r="5"></circle>
-            </g>
-          </svg>
-          <div class="readout">
-            <div class="now" id="rNow">0.000°</div>
-            <div class="turns" id="rTurns">현재 위치</div>
+  <!-- 테스터기 + 기록 목록 -->
+  <section id="viewMain" hidden>
+    <div class="grid">
+      <section class="card" aria-labelledby="hDev">
+        <div class="card-head"><h2 id="hDev">테스터기</h2></div>
+        <p class="dev-status" id="devStatus">연결하면 테스트할 때마다 자동으로 기록돼요.</p>
+        <div class="banner" id="noBt" hidden>이 브라우저는 블루투스 연결이 안 돼요. 컴퓨터나 안드로이드 폰의 크롬·엣지에서 여세요. 기록 보기는 어디서나 돼요.</div>
+        <div class="dev-actions">
+          <button class="btn primary" id="btnConnect" type="button">연결</button>
+          <button class="btn" id="btnDisconnect" type="button" hidden>연결 끊기</button>
+          <button class="btn quiet" id="btnDemo" type="button">기기 없이 체험해 보기</button>
+        </div>
+        <div class="chips" id="devCfg" hidden></div>
+        <div class="live" id="live" hidden>
+          <div class="live-top">
+            <svg class="dial" id="dial" viewBox="0 0 132 132" aria-hidden="true"></svg>
+            <div>
+              <p><span class="badge run" id="liveBadge">테스트 중</span> <span class="small muted" id="liveId"></span></p>
+              <p class="live-num" id="liveDeg">0.00°</p>
+              <p class="live-sub" id="liveSub"></p>
+            </div>
           </div>
+          <div id="liveChart"></div>
+          <ul class="evlist" id="liveEv" aria-label="최근 동작"></ul>
         </div>
-        <div class="facts">
-          <div class="fact"><div class="k">상태</div><div><span class="mode-chip" id="modeChip" data-mode=""><i></i><span id="modeText">연결 안 됨</span></span></div></div>
-          <div class="fact"><div class="k">설정 각도 (가운데 버튼을 누르면 이만큼 이동)</div><div class="v brass" id="rTgt">-</div></div>
-          <div class="fact"><div class="k">출력축 속도</div><div class="v" id="rRpm">-</div></div>
-          <div class="fact"><div class="k">모터 스텝 위치</div><div class="v" style="font-size:20px" id="rSteps">-</div></div>
-        </div>
-      </div>
-      <div class="lock" id="lock" hidden>조이스틱이 잠겨 있어요. 왼쪽에서 감속기 설정을 확인하고 <strong>적용</strong>을 누르세요.</div>
-      <div class="live-bottom">
-        <div class="joy">
-          <svg class="joy-pad" id="joyPad" viewBox="-60 -60 120 120" role="img" aria-label="조이스틱 위치">
-            <rect class="box" x="-58" y="-58" width="116" height="116" rx="10"></rect>
-            <line class="cross" x1="-58" y1="0" x2="58" y2="0"></line>
-            <line class="cross" x1="0" y1="-58" x2="0" y2="58"></line>
-            <line class="thr" x1="-58" y1="-25" x2="58" y2="-25"></line>
-            <line class="thr" x1="-58" y1="25" x2="58" y2="25"></line>
-            <circle class="dz" r="7.5"></circle>
-            <circle class="press" r="20"></circle>
-            <circle class="ball" id="joyBall" r="9"></circle>
-          </svg>
-          <div class="cap" id="joyCap">좌우로 밀면 회전, 위아래로 밀면 각도 조정</div>
-        </div>
-        <div>
-          <div class="actions">
-            <button class="btn stop" id="btnStop" type="button" disabled>정지</button>
-            <button class="btn" id="btnZero" type="button" disabled>영점 잡기</button>
-            <button class="btn" id="btnFree" type="button" disabled>모터 힘 풀기</button>
-          </div>
-          <p class="help" id="freeHelp">힘을 푼 동안 손으로 돌린 각도는 위치에 반영되지 않아요. 다시 고정한 뒤 영점을 잡으세요.</p>
-          <p class="demo-keys" id="demoKeys" hidden>데모 조작: 조이스틱 그림을 끌거나 <kbd>←</kbd><kbd>→</kbd> 회전, <kbd>↑</kbd><kbd>↓</kbd> 각도, <kbd>Space</kbd> 가운데 버튼</p>
-        </div>
-      </div>
-    </section>
+        <p class="small muted" id="liveIdle" hidden>테스터기에서 '테스트 시작'을 누르면 여기에 실시간으로 나오고, 끝나면 기록에 저장돼요.</p>
+      </section>
 
-    <section class="panel" aria-labelledby="hLog">
-      <h2 id="hLog">기록</h2>
-      <ul class="log" id="log" aria-live="polite"></ul>
-    </section>
-  </div>
+      <section class="card" aria-labelledby="hHist">
+        <div class="card-head"><h2 id="hHist">테스트 기록</h2><span class="badge" id="histCount">0</span><div class="spacer"></div><span class="small muted" id="storeWhere"></span></div>
+        <div class="banner info" id="migrate" hidden></div>
+        <ul class="hist" id="hist"></ul>
+        <p class="empty-note" id="histEmpty" hidden>아직 기록이 없어요. 테스터기를 연결하고 테스트를 해 보세요.</p>
+      </section>
+    </div>
+  </section>
+
+  <!-- 기록 하나 자세히 -->
+  <section class="card" id="viewDetail" hidden>
+    <div class="detail-head">
+      <button class="btn" id="btnBack" type="button">목록으로</button>
+      <h2 id="dTitle"></h2>
+      <span class="badge" id="dBadge"></span>
+    </div>
+    <div class="stats" id="dStats"></div>
+    <h3>출력축 각도</h3>
+    <div id="dChart"></div>
+    <div class="cols">
+      <div><h3>설정</h3><table class="kv" id="dCfg"></table></div>
+      <div><h3>동작 기록</h3><div class="ev-scroll"><table class="ev" id="dEv"></table></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnCsv" type="button">CSV 내려받기</button>
+      <button class="btn danger" id="btnDel" type="button">기록 삭제</button>
+    </div>
+  </section>
 </main>
 
-<script>
-'use strict';
-/* ───────────── 공통 상수 (펌웨어와 같아야 함) ───────────── */
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+/* ───────────── 설정 ─────────────
+   FIREBASE_CONFIG가 null이면 계정과 기록을 이 브라우저 안에만 저장해요 (같은 컴퓨터·같은 브라우저에서만 보임).
+   어느 컴퓨터에서나 같은 아이디로 보려면 무료 Firebase(Spark 요금제)를 켜세요:
+   1. console.firebase.google.com → 프로젝트 만들기 (이름 예: gear-tester, 애널리틱스는 꺼도 됨)
+   2. 빌드 → Authentication → 시작하기 → 로그인 방법에서 "이메일/비밀번호" 사용 설정
+   3. 빌드 → Firestore Database → 데이터베이스 만들기 (위치 asia-northeast3 서울, 프로덕션 모드)
+   4. Firestore → 규칙에 아래를 붙여 넣고 게시 (자기 기록만 읽고 쓸 수 있게)
+        rules_version = '2';
+        service cloud.firestore {
+          match /databases/{database}/documents {
+            match /users/{uid}/tests/{testId} {
+              allow read, write: if request.auth != null && request.auth.uid == uid;
+            }
+          }
+        }
+   5. 프로젝트 설정(톱니) → 내 앱 → 웹(</>) 앱 등록 → firebaseConfig의 { … } 부분을 아래 null 자리에 붙여 넣기
+   6. Authentication → 설정 → 승인된 도메인에 GitHub Pages 주소(아이디.github.io) 추가 → 이 파일을 다시 올리기
+   아이디는 "아이디@gear-tester.app" 모양으로 바꿔 로그인에 써요 (메일은 안 보냄). 비밀번호 찾기는 안 되니 잊지 마세요. */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAzmkZ9oRu1H1KlD7_IJPbMd4QUiaYXEMI",
+  authDomain: "gear-tester.firebaseapp.com",
+  projectId: "gear-tester",
+  storageBucket: "gear-tester.firebasestorage.app",
+  messagingSenderId: "152702347289",
+  appId: "1:152702347289:web:79c9a94686a8f57c4c2288"
+};  // Firebase 프로젝트 gear-tester (2026-12-10에 만듦). null로 바꾸면 브라우저 저장 방식으로 돌아가요
+const FIREBASE_VER = '10.12.2';
+const ID_DOMAIN = 'gear-tester.app';   // 아이디를 로그인 주소 형식으로 바꿀 때 붙이는 뒷부분 (메일은 보내지 않음)
+
 const NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const DEVICE_PREFIX = 'GearTester';
-const MAX_PPR = 200000000;
-const POS_LIMIT = 2000000000;
-const TGT_LIMIT = 3600;
-const MOVE_FRAC = 0.5;
-const PRESETS = {
-  H: [30, 50, 80, 100, 120, 160],
-  P: [3, 4, 5, 5.18, 7, 10, 13.73, 15, 20, 26.85, 50, 100],
-  C: []
-};
-// 드라이버에 인쇄된 표 그대로 (SW1,SW2,SW3 / SW4,SW5,SW6)
-const MICRO_BY_DIP = {
-  'ON,ON,ON': null,
-  'ON,ON,OFF': [1, '1 (풀스텝)'], 'ON,OFF,ON': [2, '1/2 (2/A)'], 'OFF,ON,ON': [2, '1/2 (2/B)'],
-  'ON,OFF,OFF': [4, '1/4'], 'OFF,ON,OFF': [8, '1/8'], 'OFF,OFF,ON': [16, '1/16'], 'OFF,OFF,OFF': [32, '1/32']
-};
-const CURRENT_BY_DIP = {
-  'ON,ON,ON': [0.5, 0.7], 'ON,OFF,ON': [1.0, 1.2], 'ON,ON,OFF': [1.5, 1.7], 'ON,OFF,OFF': [2.0, 2.2],
-  'OFF,ON,ON': [2.5, 2.7], 'OFF,OFF,ON': [2.8, 2.9], 'OFF,ON,OFF': [3.0, 3.2], 'OFF,OFF,OFF': [3.5, 4.0]
-};
-const DIP_FOR_MICRO = { 1: [true, true, false], 2: [true, false, true], 4: [true, false, false], 8: [false, true, false], 16: [false, false, true], 32: [false, false, false] };
-const MODE_TEXT = { L: '잠김 (적용 전)', F: '모터 힘 풀림', I: '대기', J: '수동 회전', M: '각도 이동 중' };
-const ERR_TEXT = {
-  RATIO_NAN: '감속비가 숫자가 아니에요.', RATIO_LE0: '감속비는 0보다 커야 해요.', RATIO_LT1: '1보다 작은 값은 감속이 아니라 증속이에요.',
-  RATIO_BIG: '감속비가 너무 커서 기기가 위치를 계산할 수 없어요.', MICRO: '마이크로스텝 값이 올바르지 않아요.', SPR: '모터 스텝 수가 올바르지 않아요.',
-  MAXHZ: '최대 펄스 속도는 100~200000 Hz 사이여야 해요.', MAXRPM: '모터 최고 속도는 1~3000 rpm 사이여야 해요.', STEP: '각도 조정 단위가 올바르지 않아요.',
-  ACC: '가속도는 30~6000 rpm/초 사이여야 해요.',
-  GEAR: '감속기 종류가 올바르지 않아요.', BUSY: '모터가 움직이는 중이에요. 멈춘 뒤 다시 하세요.', FMT: '기기가 명령을 이해하지 못했어요. 펌웨어 버전을 확인하세요.'
-};
-const EVT_TEXT = {
-  MOVE_DONE: ['각도 이동을 마쳤어요.', 'ok'], MOVE_ABORT: ['각도 이동을 중간에 멈췄어요.', ''],
-  RANGE: ['이동 범위 한계에 닿았어요. 영점을 다시 잡으세요.', 'err'], LOCKED: ['설정을 적용해야 조이스틱이 움직여요.', 'err'],
-  FREE: ['모터 힘이 풀려 있어요. 모터 고정을 누르세요.', 'err'], ZERO_TGT: ['설정 각도가 0°예요. 조이스틱을 위아래로 밀어 각도를 정하세요.', 'err'],
-  NOSTEPPER: ['모터 출력을 시작하지 못했어요. 펄스 핀 배선과 코드를 확인하세요.', 'err']
+const MAX_SAMPLES = 6000;      // 기록 하나에 남기는 점 수 (넘으면 절반으로 줄임)
+const SAVE_EVERY_MS = 15000;   // 테스트 중 저장 간격
+const SAME_TEST_MS = 120000;   // 다시 연결했을 때 같은 테스트로 볼 시작 시각 차이
+
+const GEAR = { H: '하모닉', P: '유성', Y: '사이클로이드', R: 'RV', S: '평기어', W: '웜', B: '벨트', C: '기타' };
+const MODE = { L: '잠김', F: '힘 풀림', I: '대기', J: '수동 회전', M: '각도 이동' };
+
+/* ───────────── 작은 도구 ───────────── */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+function trim(v, d) { return Number(num(v).toFixed(d)).toString(); }
+function fmtDeg(v) { const a = Math.abs(v); return (a < 10000 ? num(v).toFixed(2) : a < 100000 ? num(v).toFixed(1) : num(v).toFixed(0)) + '°'; }
+function fmtSigned(v, d = 1) { const s = num(v).toFixed(d); return (num(v) > 0 ? '+' : '') + s; }
+function fmtClock(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
+}
+function fmtDur(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s}초`;
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  return h ? `${h}시간 ${m}분` : `${m}분 ${r}초`;
+}
+function fmtWhen(ts) {
+  return new Date(ts).toLocaleString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' });
+}
+function fmtWhenShort(ts) {
+  return new Date(ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+function cfgText(c) {
+  if (!c) return '';
+  return `${GEAR[c.gear] || c.gear} ${trim(c.ratio, 2)}:1`;
+}
+function toast(text) {
+  const t = $('#toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function randHex(n) { return [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join(''); }
+
+/* ───────────── 계정과 기록 저장 ───────────── */
+class AuthError extends Error { constructor(code, detail = '') { super(code); this.code = code; this.detail = detail; } }
+const AUTH_TEXT = {
+  exists: '이미 있는 아이디예요. 다른 아이디를 쓰거나 로그인하세요.',
+  bad: '아이디 또는 비밀번호가 맞지 않아요.',
+  weak: '비밀번호는 6자 이상으로 해 주세요.',
+  idbad: '이 아이디는 쓸 수 없어요. 다른 아이디로 해 보세요.',
+  many: '여러 번 틀려서 잠깐 막혔어요. 조금 뒤에 다시 해 보세요.',
+  net: '인터넷 연결을 확인하세요.',
+  setup: 'Firebase에서 이메일/비밀번호 로그인이 꺼져 있어요. Authentication → 로그인 방법에서 켜 주세요.',
+  crypto: '이 주소에서는 비밀번호를 안전하게 저장할 수 없어요. https 주소(GitHub Pages)로 여세요.',
+  other: '로그인하지 못했어요.'
 };
 
-const $ = (id) => document.getElementById(id);
-const nf = (v, d = 0) => Number(v).toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
-const fmtSig = (v) => {
-  if (!Number.isFinite(v)) return '-';
-  const a = Math.abs(v);
-  if (a >= 1000) return nf(v, 0);
-  if (a >= 100) return nf(v, 1);
-  if (a >= 10) return nf(v, 2);
-  if (a >= 1) return nf(v, 3);
-  if (a >= 0.01) return nf(v, 4);
-  return String(Number(v.toPrecision(3)));
-};
-const fmtAngle = (v) => {
-  const r2 = Math.round(v * 100) / 100;
-  const d = Number.isInteger(r2) ? 0 : Number.isInteger(Math.round(r2 * 100) / 10) ? 1 : 2;
-  return nf(r2, d);
-};
-const fmtDuration = (sec) => {
-  if (!Number.isFinite(sec)) return '-';
-  if (sec < 60) return `${nf(sec, sec < 10 ? 1 : 0)}초`;
-  if (sec < 3600) return `${nf(sec / 60, 1)}분`;
-  return `${nf(sec / 3600, 1)}시간`;
-};
-
-/* ───────────── 입력 검증 ───────────── */
-function parseRatio(raw) {
-  let t = String(raw).trim().replace(/\s+/g, '');
-  const m = t.match(/^(.+):1$/);
-  if (m) t = m[1];
-  if (t === '') return { err: 'EMPTY' };
-  if (/^\d+,\d+$/.test(t)) return { err: 'COMMA' };
-  if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(t)) return { err: 'NAN' };
-  const v = Number(t);
-  if (!Number.isFinite(v)) return { err: 'NAN' };
-  return { v };
+async function pbkdf2(pw, saltHex) {
+  if (!crypto.subtle) throw new AuthError('crypto');
+  const salt = new Uint8Array(saltHex.match(/../g).map((h) => parseInt(h, 16)));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' }, key, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function readForm() {
-  return {
-    gear: document.querySelector('input[name="gear"]:checked').value,
-    ratioRaw: $('ratio').value,
-    micro: app.dipConf && app.dipConf.micro ? app.dipConf.micro : NaN,
-    spr: Number($('spr').value),
-    rev: $('rev').checked,
-    step: Number(document.querySelector('input[name="step"]:checked').value),
-    maxHzRaw: $('maxHz').value,
-    maxRpmRaw: $('maxRpm').value,
-    accRaw: $('acc').value
-  };
-}
-
-function validate(f) {
-  const out = { ok: false, ratioErr: '', advErr: '', dipErr: '', warns: [], cfg: null, d: null };
-  if (!DIP_FOR_MICRO[f.micro]) {
-    out.dipErr = 'DIP 스위치 1~3번이 마이크로스텝 설정이 아니에요(NC). 원하는 값으로 바꾸고 확인을 누르세요.';
-    return out;
+// 이 브라우저에만 저장 (다른 컴퓨터에서는 안 보임)
+class LocalStore {
+  constructor() { this.kind = 'local'; this.user = null; }
+  users() { try { return JSON.parse(localStorage.getItem('gt.users') || '{}'); } catch { return {}; } }
+  async init() {
+    const id = localStorage.getItem('gt.session');
+    this.user = id && this.users()[id] ? { id } : null;
+    return this.user;
   }
-  const perRev = f.spr * f.micro;
-  const maxRatio = MAX_PPR / perRev;
-
-  const hzT = String(f.maxHzRaw).trim();
-  const maxHz = /^\d+$/.test(hzT) ? Number(hzT) : NaN;
-  const rpmT = String(f.maxRpmRaw).trim();
-  const maxRpm = /^(\d+\.?\d*|\.\d+)$/.test(rpmT) ? Number(rpmT) : NaN;
-  const accT = String(f.accRaw === undefined ? '600' : f.accRaw).trim();
-  const acc = /^(\d+\.?\d*|\.\d+)$/.test(accT) ? Number(accT) : NaN;
-  if (!(maxHz >= 100 && maxHz <= 200000)) out.advErr = '최대 펄스 속도는 100~200000 사이의 정수로 입력하세요.';
-  else if (!(maxRpm >= 1 && maxRpm <= 3000)) out.advErr = '모터 최고 속도는 1~3000 사이로 입력하세요.';
-  else if (!(acc >= 30 && acc <= 6000)) out.advErr = '가속도는 30~6000 rpm/초 사이로 입력하세요.';
-
-  const r = parseRatio(f.ratioRaw);
-  if (r.err === 'EMPTY') out.ratioErr = '감속비를 입력하세요.';
-  else if (r.err === 'COMMA') out.ratioErr = '소수점은 쉼표 대신 마침표(.)로 입력하세요. 예: 5.18';
-  else if (r.err === 'NAN') out.ratioErr = '숫자만 입력할 수 있어요. 예: 100, 5.18';
-  else if (r.v <= 0) out.ratioErr = '감속비는 0보다 커야 해요.';
-  else if (r.v < 1) out.ratioErr = '1보다 작으면 감속이 아니라 증속이에요. 1 이상을 입력하세요.';
-  else if (r.v > maxRatio) {
-    out.ratioErr = `감속비가 너무 커요. 지금 설정(마이크로스텝 1/${f.micro}, 모터 ${f.spr}스텝)에서는 ${nf(Math.floor(maxRatio * 1000) / 1000, maxRatio % 1 ? 3 : 0)}까지 쓸 수 있어요.` +
-      (f.micro > 1 ? ' 마이크로스텝을 낮추면 더 큰 값도 쓸 수 있어요.' : '');
+  async signUp(id, pw) {
+    const all = this.users();
+    if (all[id]) throw new AuthError('exists');
+    const salt = randHex(16);
+    all[id] = { salt, hash: await pbkdf2(pw, salt), created: Date.now() };
+    localStorage.setItem('gt.users', JSON.stringify(all));
+    return this.signIn(id, pw);
   }
-  if (out.ratioErr || out.advErr) return out;
-
-  const ratio = r.v;
-  const ppr = perRev * ratio;
-  const allowedHz = Math.max(1, Math.min(maxHz, maxRpm / 60 * perRev));
-  const maxOut = allowedHz / ppr * 60;
-  const d = { ppr, ppd: ppr / 360, res: 360 / ppr, maxOut, moveOut: maxOut * MOVE_FRAC, secPerRev: 60 / maxOut, rampSec: allowedHz / perRev * 60 / acc };
-  if (f.gear === 'H' && ratio < 30) out.warns.push('하모닉 감속기는 보통 30:1 이상이에요. 값이 맞는지 확인하세요.');
-  if (f.gear === 'P' && ratio > 1000) out.warns.push('유성 감속기에서는 흔치 않은 값이에요. 값이 맞는지 확인하세요.');
-  if (d.secPerRev > 600) out.warns.push(`최고 속도로 돌려도 출력축 1회전에 ${fmtDuration(d.secPerRev)} 걸려요.`);
-  if (d.res > f.step / 2) out.warns.push(`1펄스에 ${fmtSig(d.res)}°씩 움직여서 ${f.step}° 단위로 정확히 맞추기 어려워요. 마이크로스텝을 올리세요.`);
-  out.ok = true;
-  out.d = d;
-  out.cfg = { gear: f.gear, ratio, ratioStr: String(ratio), micro: f.micro, spr: f.spr, rev: f.rev, maxHz, maxRpm, step: f.step, acc };
-  return out;
+  async signIn(id, pw) {
+    const u = this.users()[id];
+    if (!u || (await pbkdf2(pw, u.salt)) !== u.hash) throw new AuthError('bad');
+    localStorage.setItem('gt.session', id);
+    this.user = { id };
+    return this.user;
+  }
+  async signOut() { localStorage.removeItem('gt.session'); this.user = null; }
+  key() { return 'gt.tests.' + this.user.id; }
+  async list() {
+    let all = [];
+    try { all = JSON.parse(localStorage.getItem(this.key()) || '[]'); } catch { all = []; }
+    return all.sort((a, b) => b.startedAt - a.startedAt);
+  }
+  async save(rec) {
+    const all = await this.list();
+    const i = all.findIndex((r) => r.key === rec.key);
+    if (i >= 0) all[i] = rec; else all.push(rec);
+    try { localStorage.setItem(this.key(), JSON.stringify(all)); }
+    catch { throw new Error('브라우저 저장 공간이 꽉 찼어요. 오래된 기록을 지우세요.'); }
+  }
+  async remove(key) {
+    const all = (await this.list()).filter((r) => r.key !== key);
+    localStorage.setItem(this.key(), JSON.stringify(all));
+  }
 }
 
-function sameCfg(a, b) {
-  if (!a || !b) return false;
-  const near = (x, y) => Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(x), Math.abs(y));
-  return a.gear === b.gear && near(a.ratio, b.ratio) && a.micro === b.micro && a.spr === b.spr &&
-    a.rev === b.rev && a.maxHz === b.maxHz && near(a.maxRpm, b.maxRpm) && near(a.step, b.step) &&
-    (a.acc === undefined || b.acc === undefined || near(a.acc, b.acc));  // 예전 펌웨어는 가속도를 모름
+// 클라우드 (Firebase): 어느 컴퓨터에서나 같은 아이디로 로그인
+class CloudStore {
+  constructor(cfg) { this.kind = 'cloud'; this.cfg = cfg; this.user = null; }
+  async init() {
+    const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VER}/`;
+    const [app, auth, fs] = await Promise.all([
+      import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')
+    ]);
+    this.A = auth; this.F = fs;
+    this.app = app.initializeApp(this.cfg);
+    this.auth = auth.getAuth(this.app);
+    this.db = fs.getFirestore(this.app);
+    await new Promise((res) => { const off = auth.onAuthStateChanged(this.auth, () => { off(); res(); }); });
+    const u = this.auth.currentUser;
+    this.user = u ? { id: (u.email || '').split('@')[0], uid: u.uid } : null;
+    return this.user;
+  }
+  fail(e) {
+    const c = (e && e.code) || '';
+    if (c.includes('email-already-in-use')) return new AuthError('exists');
+    if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') || c.includes('invalid-login')) return new AuthError('bad');
+    if (c.includes('weak-password')) return new AuthError('weak');
+    if (c.includes('invalid-email')) return new AuthError('idbad');
+    if (c.includes('too-many-requests')) return new AuthError('many');
+    if (c.includes('network-request-failed')) return new AuthError('net');
+    if (c.includes('operation-not-allowed') || c.includes('configuration-not-found')) return new AuthError('setup');
+    return new AuthError('other', (e && e.message) || '');
+  }
+  async signUp(id, pw) {
+    try { const c = await this.A.createUserWithEmailAndPassword(this.auth, `${id}@${ID_DOMAIN}`, pw); this.user = { id, uid: c.user.uid }; return this.user; }
+    catch (e) { throw this.fail(e); }
+  }
+  async signIn(id, pw) {
+    try { const c = await this.A.signInWithEmailAndPassword(this.auth, `${id}@${ID_DOMAIN}`, pw); this.user = { id, uid: c.user.uid }; return this.user; }
+    catch (e) { throw this.fail(e); }
+  }
+  async signOut() { await this.A.signOut(this.auth); this.user = null; }
+  col() { return this.F.collection(this.db, 'users', this.user.uid, 'tests'); }
+  async list() {
+    const snap = await this.F.getDocs(this.F.query(this.col(), this.F.orderBy('startedAt', 'desc')));
+    return snap.docs.map((d) => d.data());
+  }
+  async save(rec) { await this.F.setDoc(this.F.doc(this.col(), rec.key), rec); }
+  async remove(key) { await this.F.deleteDoc(this.F.doc(this.col(), key)); }
 }
 
-/* ───────────── 블루투스 연결 ───────────── */
+/* ───────────── 블루투스 ───────────── */
 class BleLink {
   constructor(h) {
     this.h = h; this.device = null; this.rx = null; this.tx = null;
@@ -624,7 +520,7 @@ class BleLink {
     await this.open();
   }
   async open() {
-    this.h.state('connecting');
+    this.h.state('busy');
     const server = await this.device.gatt.connect();
     const svc = await server.getPrimaryService(NUS);
     this.rx = await svc.getCharacteristic(NUS_RX);
@@ -634,7 +530,7 @@ class BleLink {
     await this.tx.startNotifications();
     this.buf = '';
     this.retries = 0;
-    this.h.state('connected', this.name);
+    this.h.state('on', this.name);
     this.send('HELLO');
   }
   onValue(e) {
@@ -657,675 +553,608 @@ class BleLink {
         if (this.rx.writeValueWithResponse) await this.rx.writeValueWithResponse(chunk);
         else await this.rx.writeValue(chunk);
       }
-    }).catch((err) => this.h.error('보내기 실패: ' + (err && err.message ? err.message : err)));
+    }).catch(() => {});
     return this.q;
   }
   async onGone() {
     this.rx = null; this.tx = null;
-    if (this.manual) { this.h.state('disconnected'); return; }
-    while (this.retries < 3 && !this.manual) {
+    if (this.manual) { this.h.state('off'); return; }
+    this.h.lost();
+    while (this.retries < 5 && !this.manual) {
       this.retries++;
-      this.h.state('reconnecting', this.retries);
+      this.h.state('busy', '', this.retries);
       await new Promise((r) => setTimeout(r, 1000 * this.retries));
       if (this.manual) break;
-      try { await this.open(); return; } catch (e) { /* 다시 시도 */ }
+      try { await this.open(); return; } catch { /* 다시 시도 */ }
     }
-    this.h.state('disconnected', 'lost');
+    this.h.state('off', '', -1);
   }
   async disconnect() {
     this.manual = true;
     if (this.device && this.device.gatt.connected) this.device.gatt.disconnect();
-    else this.h.state('disconnected');
+    else this.h.state('off');
   }
 }
 
-/* ───────────── 데모 (기기 없이 화면 확인용) ───────────── */
-class DemoDevice {
-  constructor(emit) {
-    this.emit = emit;
-    this.cfg = { gear: 'H', ratio: 100, micro: 16, spr: 200, rev: true, maxHz: 20000, maxRpm: 300, step: 1, acc: 600 };
-    this.applied = false; this.freeReq = false; this.mode = 'L';
-    this.tgt = 90; this.cmdDeg = 0; this.pos = 0; this.vel = 0; this.kind = 'idle'; this.runDir = 0; this.target = 0; this.speed = 1000;
-    this.jx = 0; this.jy = 0; this.btn = false; this.latch = false; this.jogDir = 0; this.stopping = false; this.abort = false;
-    this.yHeld = false; this.yDir = 0; this.yStart = 0; this.yLast = 0; this.t = 0; this.lastSt = 0; this.lastActive = 0; this.rpm = 0; this.lastPos = 0; this.lastRpmT = 0;
-  }
-  sign() { return this.cfg.rev ? -1 : 1; }
-  perRev() { return this.cfg.spr * this.cfg.micro; }
-  ppd() { return this.perRev() * this.cfg.ratio / 360; }
-  allowedHz() { return Math.max(1, Math.min(this.cfg.maxHz, this.cfg.maxRpm / 60 * this.perRev())); }
-  accel() { return Math.min(2e6, Math.max(100, this.cfg.acc / 60 * this.perRev())); }
-  deg() { return this.sign() * Math.round(this.pos) / this.ppd() + 0; }
-  cfgLine() { const c = this.cfg; return `CFG ${c.gear} ${c.ratio} ${c.micro} ${c.spr} ${c.rev ? 1 : 0} ${c.maxHz} ${c.maxRpm} ${c.step} ${this.applied ? 1 : 0} demo ${c.acc}`; }
-  stLine() { return `ST ${this.mode} ${this.deg().toFixed(3)} ${this.tgt.toFixed(2)} ${this.rpm.toFixed(3)} ${this.jx.toFixed(2)} ${this.jy.toFixed(2)} ${this.btn ? 1 : 0} ${Math.round(this.pos)}`; }
-  running() { return this.kind !== 'idle'; }
-  receive(line) {
-    const [cmd, ...a] = line.trim().split(/\s+/);
-    const busy = this.mode === 'J' || this.mode === 'M' || this.running();
-    if (cmd === 'HELLO') { this.emit(this.cfgLine()); this.emit(this.stLine()); }
-    else if (cmd === 'SET') {
-      if (busy) return this.emit('ERR BUSY');
-      if (a.length !== 8 && a.length !== 9) return this.emit('ERR FMT');
-      const accRaw = a.length === 9 ? a[8] : String(this.cfg.acc);
-      const v = validate({ gear: a[0], ratioRaw: a[1], micro: Number(a[2]), spr: Number(a[3]), rev: a[4] === '1', step: Number(a[7]), maxHzRaw: a[5], maxRpmRaw: a[6], accRaw });
-      if (!v.ok) return this.emit('ERR ' + (v.dipErr ? 'MICRO' : v.advErr.includes('가속도') ? 'ACC' : v.advErr.includes('모터') ? 'MAXRPM' : v.advErr ? 'MAXHZ' : 'RATIO_NAN'));
-      this.cfg = { gear: a[0], ratio: Number(a[1]), micro: Number(a[2]), spr: Number(a[3]), rev: a[4] === '1', maxHz: Number(a[5]), maxRpm: Number(a[6]), step: Number(a[7]), acc: Number(accRaw) };
-      this.pos = 0; this.cmdDeg = 0; this.applied = true; this.latch = true;
-      this.mode = this.freeReq ? 'F' : 'I';
-      this.emit('OK SET'); this.emit(this.cfgLine()); this.emit(this.stLine());
-    } else if (cmd === 'STOP') {
-      if (this.mode === 'M') { this.abort = true; this.kind = 'stop'; }
-      else if (this.mode === 'J') { this.kind = 'stop'; this.stopping = true; this.latch = true; }
-      this.emit('OK STOP');
-    } else if (cmd === 'ZERO') {
-      if (busy) return this.emit('ERR BUSY');
-      this.pos = 0; this.cmdDeg = 0; this.emit('OK ZERO'); this.emit(this.stLine());
-    } else if (cmd === 'FREE') {
-      if (a[0] === '1') { if (busy) return this.emit('ERR BUSY'); this.freeReq = true; if (this.mode !== 'L') this.mode = 'F'; }
-      else if (a[0] === '0') { this.freeReq = false; if (this.mode === 'F') { this.mode = 'I'; this.cmdDeg = this.deg(); this.latch = true; } }
-      else return this.emit('ERR FMT');
-      this.emit('OK FREE'); this.emit(this.stLine());
-    } else if (cmd === 'ST') this.emit(this.stLine());
-    else this.emit('ERR FMT');
-  }
-  press() {
-    if (this.mode === 'L') this.emit('EVT LOCKED');
-    else if (this.mode === 'F') this.emit('EVT FREE');
-    else if (this.mode === 'M') { this.abort = true; this.kind = 'stop'; }
-    else if (this.mode === 'I') {
-      if (Math.abs(this.tgt) < 1e-6) return this.emit('EVT ZERO_TGT');
-      const next = this.cmdDeg + this.tgt;
-      const steps = this.sign() * next * this.ppd();
-      if (Math.abs(steps) > POS_LIMIT) return this.emit('EVT RANGE');
-      this.target = Math.round(steps); this.speed = this.allowedHz() * MOVE_FRAC; this.kind = 'move';
-      this.cmdDeg = next; this.abort = false; this.mode = 'M';
+/* ───────────── 테스트 한 번을 모으는 곳 ───────────── */
+function newRecord(f, start, dev, owner) {
+  return {
+    key: `${dev}-${f.id}-${start}`.replace(/[^A-Za-z0-9_-]/g, '_'),
+    testId: f.id, device: dev, ver: app.devVer || '', owner,
+    startedAt: start, endedAt: null, lastMs: f.ms, status: 'running', demo: !!app.demo,
+    cfg: f.cfg, startTgt: f.tgt, startDeg: f.deg,
+    samples: { t: [f.ms], d: [f.deg], r: [0], m: 'I' },
+    events: f.ms > 0 ? [{ t: f.ms, c: 'JOIN', a: '' }] : []
+  };
+}
+
+class Recorder {
+  constructor() { this.cur = null; this.dirty = false; this.lastSave = 0; this.chain = Promise.resolve(); }
+  begin(f) {
+    if (!app.user) return;
+    const dev = app.devName || DEVICE_PREFIX;
+    const start = Date.now() - f.ms;
+    const same = (r) => r && r.testId === f.id && r.device === dev && Math.abs(r.startedAt - start) < SAME_TEST_MS && r.status !== 'done';
+    let rec = null;
+    if (same(this.cur)) rec = this.cur;                 // 같은 테스트에 다시 연결됨
+    else {
+      if (this.cur && this.cur.status === 'running') this.stop('cut');
+      const old = app.history.find(same);              // 페이지를 새로 열고 다시 연결한 경우
+      if (old) rec = JSON.parse(JSON.stringify(old));
     }
-    this.lastActive = this.t;
+    if (rec) {
+      rec.status = 'running';
+      if (f.ms > rec.lastMs) rec.events.push({ t: f.ms, c: 'JOIN', a: '' });
+      rec.lastMs = Math.max(rec.lastMs, f.ms);
+    } else {
+      rec = newRecord(f, start, dev, app.user.id);
+    }
+    this.cur = rec;
+    this.save(true);
+    render.live();
   }
-  setJoy(x, y, btn) {
-    this.jx = x; this.jy = y;
-    if (btn && !this.btn) this.press();
-    this.btn = btn;
+  sample(ms, deg, rpm, mode) {
+    const r = this.cur;
+    if (!r || r.status !== 'running') return;
+    const s = r.samples;
+    s.t.push(ms); s.d.push(deg); s.r.push(rpm); s.m += (mode || 'I')[0];
+    if (s.t.length > MAX_SAMPLES) {  // 너무 길면 점을 절반으로 (마지막 점은 남김)
+      const keep = (_, i) => i % 2 === 0 || i === s.t.length - 1;
+      s.t = s.t.filter(keep); s.d = s.d.filter(keep); s.r = s.r.filter(keep);
+      s.m = [...s.m].filter(keep).join('');
+    }
+    r.lastMs = Math.max(r.lastMs, ms);
+    this.dirty = true;
+    this.save(false);
   }
-  tick(dt) {
-    this.t += dt;
-    const a = this.accel();
-    const approach = (vt) => { const dv = a * dt; this.vel = this.vel < vt ? Math.min(vt, this.vel + dv) : Math.max(vt, this.vel - dv); };
-    if (this.kind === 'run') { approach(this.runDir * this.speed); this.pos += this.vel * dt; }
-    else if (this.kind === 'stop') { approach(0); this.pos += this.vel * dt; if (this.vel === 0) { this.kind = 'idle'; this.pos = Math.round(this.pos); } }
-    else if (this.kind === 'move') {
-      const rem = this.target - this.pos, dir = Math.sign(rem) || 1;
-      if (Math.abs(rem) < 0.5) { this.pos = this.target; this.vel = 0; this.kind = 'idle'; }
-      else {
-        if (this.vel * dir >= 0 && this.vel * this.vel / (2 * a) >= Math.abs(rem)) this.vel = dir * Math.max(Math.min(this.speed, Math.max(20, a * 0.005)), Math.abs(this.vel) - a * dt);
-        else approach(dir * this.speed);
-        this.pos += this.vel * dt;
-        if ((this.target - this.pos) * dir <= 0) { this.pos = this.target; this.vel = 0; this.kind = 'idle'; }
-      }
-    }
-    let x = this.jx, y = this.jy;
-    if (Math.abs(x) <= 0.15) this.latch = false;
-    if (Math.abs(x) >= Math.abs(y)) y = 0; else x = 0;
-    if (this.mode !== 'L') {
-      const d = y > 0.5 ? 1 : y < -0.5 ? -1 : 0;
-      if (!d) this.yHeld = false;
-      else if (!this.yHeld || d !== this.yDir) { this.yHeld = true; this.yDir = d; this.yStart = this.t; this.yLast = this.t; this.bump(d, 1); }
-      else { const held = this.t - this.yStart; if (this.t - this.yLast >= (held < 1.5 ? 0.3 : 0.1)) { this.yLast = this.t; this.bump(d, held >= 3 ? 10 : 1); } }
-    }
-    const mag = Math.abs(x), want = !this.latch && mag > 0.15 ? Math.sign(x) : 0;
-    const scaled = (mag - 0.15) / 0.85, top = this.allowedHz(), low = Math.max(1, top * 0.02);
-    const hz = low + (top - low) * Math.max(0, Math.min(1, scaled)) ** 2;
-    if (this.mode === 'M' && !this.running()) {
-      this.mode = 'I';
-      if (this.abort) { this.cmdDeg = this.deg(); this.emit('EVT MOVE_ABORT'); } else this.emit('EVT MOVE_DONE');
-    } else if (this.mode === 'I' && want) {
-      this.speed = hz; this.runDir = want * this.sign(); this.kind = 'run'; this.jogDir = want; this.stopping = false; this.mode = 'J';
-    } else if (this.mode === 'J') {
-      if (this.stopping) { if (!this.running()) { this.stopping = false; this.jogDir = 0; this.mode = 'I'; this.cmdDeg = this.deg(); } }
-      else if (want !== this.jogDir) { this.kind = 'stop'; this.stopping = true; }
-      else this.speed = hz;
-    }
-    if (this.t - this.lastRpmT >= 0.1) {
-      this.rpm = this.running() ? this.sign() * (this.pos - this.lastPos) / (this.t - this.lastRpmT) / (this.ppd() * 360) * 60 : 0;
-      this.lastPos = this.pos; this.lastRpmT = this.t;
-    }
-    const busy = this.mode === 'J' || this.mode === 'M' || Math.abs(this.jx) > 0.15 || Math.abs(this.jy) > 0.15 || this.t - this.lastActive < 1;
-    if (this.t - this.lastSt >= (busy ? 0.15 : 0.7)) { this.lastSt = this.t; this.emit(this.stLine()); }
+  event(ms, code, args) {
+    const r = this.cur;
+    if (!r || r.status !== 'running') return;
+    r.events.push({ t: ms, c: code, a: args.join(' ') });
+    r.lastMs = Math.max(r.lastMs, ms);
+    this.dirty = true;
+    this.save(false);
   }
-  bump(d, mult) {
-    let t = Math.round((this.tgt + d * this.cfg.step * mult) * 100) / 100;
-    this.tgt = Math.max(-TGT_LIMIT, Math.min(TGT_LIMIT, t)); this.lastActive = this.t;
+  end(id, ms, deg) {
+    const r = this.cur;
+    if (!r || r.testId !== id) return;
+    this.sample(ms, deg, 0, 'I');
+    r.status = 'done';
+    r.endedAt = r.startedAt + ms;
+    r.lastMs = Math.max(r.lastMs, ms);
+    this.save(true);
+    app.lastDone = r.key;
+    this.cur = null;
+    toast('테스트를 기록에 저장했어요');
+  }
+  stop(status) {  // 연결이 끊겼을 때: 지금까지 모은 것을 저장 (다시 연결되면 이어서)
+    const r = this.cur;
+    if (!r || r.status !== 'running') return;
+    r.status = status;
+    r.endedAt = r.startedAt + r.lastMs;
+    this.save(true);
+  }
+  save(now) {
+    const r = this.cur;
+    if (!r || !app.store || !app.user) return;
+    if (!now && (!this.dirty || Date.now() - this.lastSave < SAVE_EVERY_MS)) return;
+    this.dirty = false;
+    this.lastSave = Date.now();
+    const copy = JSON.parse(JSON.stringify(r));
+    copy.sum = summarize(copy);
+    this.chain = this.chain.then(() => app.store.save(copy)).then(() => {
+      const i = app.history.findIndex((h) => h.key === copy.key);
+      if (i >= 0) app.history[i] = copy; else app.history.unshift(copy);
+      app.history.sort((a, b) => b.startedAt - a.startedAt);
+      render.history();
+    }).catch((e) => toast('저장하지 못했어요: ' + (e && e.message ? e.message : e)));
+    return this.chain;
   }
 }
 
-class DemoLink {
-  constructor(h) { this.h = h; this.dev = null; this.timer = null; this.joy = { x: 0, y: 0, btn: false }; }
-  get name() { return '데모 기기'; }
-  async connect() {
-    this.dev = new DemoDevice((l) => setTimeout(() => this.h.line(l), 0));
-    let last = performance.now();
-    this.timer = setInterval(() => {
-      const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
-      this.dev.setJoy(this.joy.x, this.joy.y, this.joy.btn);
-      this.dev.tick(dt);
-    }, 20);
-    this.h.state('demo', this.name);
-    this.send('HELLO');
+// 기록 하나의 요약 (목록과 자세히 보기에 씀)
+function summarize(r) {
+  const s = r.samples, n = s.t.length;
+  const zeros = r.events.filter((e) => e.c === 'ZERO').map((e) => e.t);
+  let travel = 0, maxRpm = 0;
+  for (let i = 1; i < n; i++) {
+    const crossed = zeros.some((z) => z > s.t[i - 1] && z <= s.t[i]);
+    if (!crossed) travel += Math.abs(s.d[i] - s.d[i - 1]);
   }
-  send(line) { if (this.dev) setTimeout(() => this.dev.receive(line), 15); return Promise.resolve(); }
-  async disconnect() { clearInterval(this.timer); this.timer = null; this.dev = null; this.h.state('disconnected'); }
+  for (let i = 0; i < n; i++) maxRpm = Math.max(maxRpm, Math.abs(s.r[i]));
+  const moves = r.events.filter((e) => e.c === 'MOVE' || e.c === 'HOME').length;
+  const changes = r.events.filter((e) => e.c === 'SPD' || e.c === 'STEP' || e.c === 'ACC').length;
+  return { moves, travel, maxRpm, durMs: r.lastMs, changes };
 }
 
-/* ───────────── 화면 ───────────── */
+/* ───────────── 동작 기록을 글로 ───────────── */
+function eventText(e) {
+  const a = (e.a || '').split(' ');
+  switch (e.c) {
+    case 'MOVE': return `각도 이동 ${fmtDeg(num(a[0]))} → ${fmtDeg(num(a[1]))}`;
+    case 'HOME': return `원점으로 돌아가기 (${fmtDeg(num(a[0]))}에서)`;
+    case 'DONE': return `도착 ${fmtDeg(num(a[0]))}`;
+    case 'ABORT': return `멈춤 ${fmtDeg(num(a[0]))}`;
+    case 'JOG': return `조이스틱으로 돌리기 (${num(a[0]) > 0 ? '+' : '−'} 방향)`;
+    case 'JOGEND': return `돌리기 멈춤 ${fmtDeg(num(a[0]))}`;
+    case 'ZERO': return `원점 설정 (${fmtDeg(num(a[0]))} 자리를 0°로)`;
+    case 'FREE': return a[0] === '1' ? '모터 힘 풀기' : '모터 힘 다시 주기';
+    case 'SPD': return `속도 바꿈: 모터 최고 ${trim(a[0], 1)} rpm`;
+    case 'STEP': return `각도 단위 바꿈: ${trim(a[0], 2)}°`;
+    case 'ACC': return `가속도 바꿈: ${trim(a[0], 0)} rpm/초`;
+    case 'TGT': return `설정 각도 바꿈: ${fmtSigned(num(a[0]), 2)}°`;
+    case 'JOIN': return '이 시점부터 연결되어 기록';
+    default: return e.c + (e.a ? ' ' + e.a : '');
+  }
+}
+
+/* ───────────── 그래프 (출력축 각도 / 시간) ───────────── */
+function niceStep(range, count) {
+  const raw = range / Math.max(1, count);
+  const p = Math.pow(10, Math.floor(Math.log10(raw || 1)));
+  const f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+}
+function chartSVG(r, { w = 720, h = 250 } = {}) {
+  const s = r.samples, n = s.t.length;
+  if (n < 2) return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="그래프"><text class="empty" x="${w / 2}" y="${h / 2}" text-anchor="middle">아직 그릴 움직임이 없어요</text></svg>`;
+  const L = 58, R = 12, T = 12, B = 28, pw = w - L - R, ph = h - T - B;
+  const t1 = Math.max(s.t[n - 1], 1000);
+  let lo = Math.min(...s.d), hi = Math.max(...s.d);
+  if (hi - lo < 1) { lo -= 1; hi += 1; }
+  const ys = niceStep(hi - lo, 5);
+  lo = Math.floor(lo / ys) * ys; hi = Math.ceil(hi / ys) * ys;
+  const xs = niceStep(t1 / 1000, 6) * 1000;
+  const X = (t) => L + (t / t1) * pw, Y = (d) => T + (1 - (d - lo) / (hi - lo)) * ph;
+  let g = '';
+  for (let v = lo; v <= hi + ys / 2; v += ys) {
+    g += `<line class="grid-l" x1="${L}" x2="${w - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/>`;
+    g += `<text class="axis" x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${trim(v, 2)}°</text>`;
+  }
+  for (let t = 0; t <= t1 + 1; t += xs) g += `<text class="axis" x="${X(t).toFixed(1)}" y="${h - 8}" text-anchor="middle">${fmtClock(t)}</text>`;
+  const zeros = r.events.filter((e) => e.c === 'ZERO').map((e) => e.t);
+  let d = '', pen = false;
+  for (let i = 0; i < n; i++) {
+    const gap = i > 0 && (s.t[i] - s.t[i - 1] > 5000 || zeros.some((z) => z > s.t[i - 1] && z <= s.t[i]));
+    d += `${!pen || gap ? 'M' : 'L'}${X(s.t[i]).toFixed(1)},${Y(s.d[i]).toFixed(1)}`;
+    pen = true;
+  }
+  let marks = '';
+  for (const e of r.events) {
+    const x = X(e.t).toFixed(1);
+    if (e.c === 'ZERO') marks += `<line class="zero" x1="${x}" x2="${x}" y1="${T}" y2="${T + ph}"><title>원점 설정</title></line>`;
+    else if (e.c === 'DONE' || e.c === 'ABORT') marks += `<circle class="${e.c === 'DONE' ? 'done' : 'abort'}" cx="${x}" cy="${Y(num(e.a.split(' ')[0])).toFixed(1)}" r="3.5"><title>${esc(eventText(e))}</title></circle>`;
+    else if (e.c === 'SPD' || e.c === 'STEP' || e.c === 'ACC') marks += `<line class="chg" x1="${x}" x2="${x}" y1="${T + ph - 8}" y2="${T + ph}"><title>${esc(eventText(e))}</title></line>`;
+  }
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="출력축 각도 그래프">${g}<path class="trace" d="${d}"/>${marks}</svg>`;
+}
+
+// 테스터기 원형 화면을 줄인 모양: 금색 바늘 = 지금 각도, 파란 고리 = 가는 곳
+function dialSVG(deg, dest) {
+  const c = 66, P = (a, r) => [c + r * Math.sin(a * Math.PI / 180), c - r * Math.cos(a * Math.PI / 180)];
+  let out = `<circle class="face" cx="${c}" cy="${c}" r="64"/>`;
+  for (let a = 0; a < 360; a += 30) {
+    const [x0, y0] = P(a, a % 90 === 0 ? 50 : 54), [x1, y1] = P(a, 60);
+    out += `<line class="tick${a % 90 === 0 ? ' major' : ''}" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}"/>`;
+  }
+  const w = ((deg % 360) + 360) % 360;
+  if (dest !== null && dest !== undefined) {
+    const [tx, ty] = P(((dest % 360) + 360) % 360, 50);
+    out += `<circle class="tgt" cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="5"/>`;
+  }
+  const [x0, y0] = P(w, 12), [x1, y1] = P(w, 58);
+  out += `<line class="needle" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}"/><circle class="hub" cx="${x0.toFixed(1)}" cy="${y0.toFixed(1)}" r="4"/>`;
+  return out;
+}
+
+/* ───────────── 기기 없이 체험 (테스터기가 보내는 줄을 흉내) ───────────── */
+class DemoTester {
+  constructor(emit) { this.emit = emit; this.timers = []; this.t = 0; this.deg = 0; }
+  start() {
+    const id = 900 + Math.floor(Math.random() * 90);
+    const cfg = 'Y 59 16 200 1 300 600 1';
+    this.emit(`CFG Y 59 16 200 1 20000 300 1 1 demo 600`);
+    this.emit(`TB ${id} 0 ${cfg} 90 0`);
+    const plan = [  // [시작 시각 ms, 할 일]
+      [600, () => this.move(0, 90, 3200)],
+      [4400, () => this.emit(`EV 4400 SPD 200`)],
+      [5000, () => this.move(90, 180, 4800)],
+      [10400, () => this.jog(180, 237.5, 2600)],
+      [13600, () => this.emit(`EV 13600 ZERO 237.5`)],
+      [13600, () => { this.deg = 0; }],
+      [14200, () => this.move(0, -45, 1700)],
+      [16600, () => this.emit(`TE ${id} 16600 ${this.deg.toFixed(3)}`)]
+    ];
+    for (const [at, fn] of plan) this.timers.push(setTimeout(fn, at * app.demoSpeed));
+    this.timers.push(setTimeout(() => app.endDemo(), 17200 * app.demoSpeed));
+  }
+  run(from, to, ms, t0, kind, done) {
+    const steps = Math.max(2, Math.round(ms / 200));
+    for (let k = 1; k <= steps; k++) {
+      this.timers.push(setTimeout(() => {
+        const f = k / steps, e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+        this.deg = from + (to - from) * e;
+        const rpm = k === steps ? 0 : (to - from) / 360 / (ms / 60000) * 1.6 * Math.sin(Math.PI * f);
+        this.emit(`P ${t0 + k * 200} ${this.deg.toFixed(3)} ${rpm.toFixed(2)} ${k === steps ? 'I' : kind}`);
+        if (k === steps) done(t0 + k * 200);
+      }, k * 200 * app.demoSpeed));
+    }
+  }
+  move(from, to, ms) {
+    const t0 = this.now();
+    this.emit(`EV ${t0} MOVE ${from.toFixed(3)} ${to.toFixed(3)}`);
+    this.run(from, to, ms, t0, 'M', (t) => this.emit(`EV ${t} DONE ${to.toFixed(3)}`));
+  }
+  jog(from, to, ms) {
+    const t0 = this.now();
+    this.emit(`EV ${t0} JOG 1`);
+    this.run(from, to, ms, t0, 'J', (t) => this.emit(`EV ${t} JOGEND ${to.toFixed(3)}`));
+  }
+  now() { return Math.round((performance.now() - this.t0) / app.demoSpeed); }
+  stop() { this.timers.forEach(clearTimeout); this.timers = []; }
+}
+
+/* ───────────── 앱 ───────────── */
 const app = {
-  link: null, connected: false, demo: false, devCfg: null, st: null, pristine: true, lastGear: 'H', lastV: null,
-  dip: [false, false, true, true, false, true], dipConf: null, dipDirty: false
+  store: null, user: null, history: [], signUpMode: false,
+  link: null, conn: 'off', devName: '', devVer: '', devCfg: null, demo: null, demoSpeed: 1,
+  live: { deg: 0, rpm: 0, mode: 'I', dest: null }, lastDone: null, detailKey: null
 };
-
-function log(text, kind = '') {
-  const li = document.createElement('li');
-  if (kind) li.className = kind;
-  const t = document.createElement('time');
-  const d = new Date();
-  t.textContent = d.toTimeString().slice(0, 8);
-  const s = document.createElement('span');
-  s.textContent = text;
-  li.append(t, s);
-  const ul = $('log');
-  ul.prepend(li);
-  while (ul.children.length > 40) ul.lastChild.remove();
-}
-
-function buildTicks() {
-  const g = $('ticks');
-  const ns = 'http://www.w3.org/2000/svg';
-  for (let d = 0; d < 360; d += 5) {
-    const major = d % 90 === 0, mid = d % 30 === 0;
-    const len = major ? 18 : mid ? 12 : 6;
-    const a = (d - 90) * Math.PI / 180;
-    const r1 = 158, r2 = r1 - len;
-    const ln = document.createElementNS(ns, 'line');
-    ln.setAttribute('x1', (r1 * Math.cos(a)).toFixed(2)); ln.setAttribute('y1', (r1 * Math.sin(a)).toFixed(2));
-    ln.setAttribute('x2', (r2 * Math.cos(a)).toFixed(2)); ln.setAttribute('y2', (r2 * Math.sin(a)).toFixed(2));
-    ln.setAttribute('class', 'tick' + (major ? ' major' : mid ? ' mid' : ''));
-    g.append(ln);
-    if (mid) {
-      const tx = document.createElementNS(ns, 'text');
-      const rl = 104;
-      tx.setAttribute('x', (rl * Math.cos(a)).toFixed(2)); tx.setAttribute('y', (rl * Math.sin(a)).toFixed(2));
-      tx.setAttribute('class', 'tlabel');
-      tx.textContent = d + '°';
-      if (!major) tx.style.opacity = '.55';
-      g.append(tx);
-    }
-  }
-}
-
-function polar(deg, r) {
-  const a = (deg - 90) * Math.PI / 180;
-  return [r * Math.cos(a), r * Math.sin(a)];
-}
-
-function drawWheel(pos, tgt) {
-  $('needle').style.transform = `rotate(${pos}deg)`;
-  const arc = $('arc'), full = $('arcFull'), mark = $('tgtMark');
-  if (!Number.isFinite(tgt) || Math.abs(tgt) < 1e-9) { arc.setAttribute('d', ''); full.style.display = 'none'; mark.style.display = 'none'; return; }
-  const end = pos + tgt;
-  mark.style.display = '';
-  mark.setAttribute('transform', `rotate(${end})`);
-  if (Math.abs(tgt) >= 359.999) { arc.setAttribute('d', ''); full.style.display = ''; return; }
-  full.style.display = 'none';
-  const [x1, y1] = polar(pos, 132), [x2, y2] = polar(end, 132);
-  const large = Math.abs(tgt) > 180 ? 1 : 0, sweep = tgt > 0 ? 1 : 0;
-  arc.setAttribute('d', `M${x1.toFixed(2)},${y1.toFixed(2)} A132,132 0 ${large} ${sweep} ${x2.toFixed(2)},${y2.toFixed(2)}`);
-}
-
-function setJoyBall(x, y, pressed) {
-  $('joyBall').setAttribute('cx', (x * 50).toFixed(1));
-  $('joyBall').setAttribute('cy', (-y * 50).toFixed(1));
-  $('joyPad').classList.toggle('pressed', !!pressed);
-}
-
-const dipKey = (arr) => arr.map((b) => (b ? 'ON' : 'OFF')).join(',');
-const amp = (v) => v.toFixed(1) + 'A';
-const knobWords = (key) => key.split(',').map((x) => (x === 'ON' ? '아래' : '위')).join(', ');  // 이 드라이버는 손잡이가 아래면 ON
-
-function parseRated() {
-  const t = String($('rated').value).trim();
-  return /^(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : NaN;
-}
-
-function evaluateDip(dip) {
-  const m = MICRO_BY_DIP[dipKey(dip.slice(0, 3))];
-  const c = CURRENT_BY_DIP[dipKey(dip.slice(3))];
-  const rated = parseRated();
-  const alerts = [];
-  if (!m) alerts.push(['danger', '1~3번이 모두 ON이면 드라이버가 모터를 돌리지 않는 설정(NC)이에요. 원하는 마이크로스텝으로 바꾸세요.']);
-  if (rated > 0) {
-    // 모터 정격을 넘지 않는 가장 센 설정
-    const fit = Object.entries(CURRENT_BY_DIP).filter(([, v]) => v[0] <= rated + 1e-9).sort((a, b) => b[1][0] - a[1][0])[0];
-    const fitText = fit ? `${fit[0].split(',').join(', ')}로 바꿔 ${amp(fit[1][0])}로 맞추세요(손잡이 ${knobWords(fit[0])})` : '';
-    if (c[0] > rated + 1e-9) {
-      alerts.push(['danger', `이 설정은 모터에 부하가 걸릴 수 있어요. 드라이버 전류 ${amp(c[0])}가 모터 정격 ${rated}A보다 높아서 모터가 뜨거워지고 수명이 줄어요.` +
-        (fit ? ` 4~6번을 ${fitText}.` : ' 이 드라이버의 가장 낮은 전류(0.5A)보다도 정격이 낮아요.')]);
-    } else if (fit && fit[1][0] > c[0] + 1e-9) {
-      alerts.push(['info', (c[0] < rated * 0.5 ? '전류가 모터 정격의 절반도 안 돼서 감속기에 부하가 걸리면 탈조가 날 수 있어요. ' : '') +
-        `모터 힘을 더 내려면 4~6번을 ${fitText}. 모터 정격 안쪽이라 괜찮아요.`]);
-    }
-  } else if (c[0] >= 2.5) {
-    alerts.push(['danger', `이 설정은 모터에 부하가 걸릴 수 있어요. NEMA17은 대부분 정격이 2A 이하라서 ${amp(c[0])}는 너무 높아요. 모터 정격 전류를 입력하면 맞는 설정을 알려 드려요.`]);
-  } else if (c[0] >= 2.0) {
-    alerts.push(['caution', `모터 라벨의 정격이 ${amp(c[0])} 이상인지 확인하세요. 정격보다 높으면 모터가 뜨거워져요. 모터 정격 전류를 입력하면 바로 확인해 드려요.`]);
-  } else if (c[0] <= 0.5) {
-    alerts.push(['info', '전류가 낮아서 감속기에 부하가 걸리면 모터가 미끄러질(탈조) 수 있어요.']);
-  }
-  if (m && m[0] <= 2) alerts.push(['info', '풀스텝과 1/2은 진동과 소리가 커서 감속기 상태를 보기 어려울 수 있어요. 1/8 이상을 권해요.']);
-  if (m && m[0] === 32) {
-    const hz = Number(String($('maxHz').value).trim()), rpm = Number(String($('maxRpm').value).trim());
-    const spr = Number($('spr').value);
-    if (hz > 0 && rpm > 0) alerts.push(['info', `1/32에서는 모터 최고 속도가 약 ${nf(Math.min(hz / (spr * 32) * 60, rpm), 0)} rpm으로 낮아져요.`]);
-  }
-  return { micro: m ? m[0] : null, microLabel: m ? m[1] : null, cur: c[0], pk: c[1], alerts };
-}
-
-function renderLevers() {
-  const box = $('levers');
-  if (!box.children.length) {
-    for (let i = 0; i < 6; i++) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'lever';
-      b.setAttribute('role', 'switch');
-      b.append(Object.assign(document.createElement('span'), { className: 'knob' }));
-      b.addEventListener('click', () => {
-        app.dip[i] = !app.dip[i];
-        app.dipDirty = true;
-        onFormChange(true);
-      });
-      box.append(b);
-    }
-  }
-  [...box.children].forEach((b, i) => {
-    b.setAttribute('aria-checked', app.dip[i] ? 'true' : 'false');
-    b.setAttribute('aria-label', `${i + 1}번 스위치 ${app.dip[i] ? 'ON' : 'OFF'}`);
-  });
-  $('dipPending').hidden = !app.dipDirty;
-}
-
-function renderDipResult() {
-  const r = app.dipConf, res = $('dipResult'), al = $('dipAlerts');
-  res.textContent = '';
-  al.textContent = '';
-  if (!r) return;
-  const head = document.createElement('strong');
-  head.textContent = r.micro ? `마이크로스텝 ${r.microLabel}` : '마이크로스텝 없음 (NC)';
-  res.append(head);
-  if (r.micro) res.append(` (모터 1회전 ${nf(Number($('spr').value) * r.micro, 0)}펄스)`);
-  res.append(document.createElement('br'), `전류 ${amp(r.cur)} (최대 ${amp(r.pk)})`);
-  for (const [kind, msg] of r.alerts) {
-    const d = document.createElement('div');
-    d.className = 'dip-alert ' + kind;
-    d.textContent = (kind === 'danger' ? '⚠ ' : '') + msg;
-    al.append(d);
-  }
-}
-
-function confirmDip(user) {
-  app.dipConf = evaluateDip(app.dip);
-  app.dipDirty = false;
-  onFormChange(user);
-}
-
-function renderChips(gear, ratioStr) {
-  const list = PRESETS[gear] || [];
-  const box = $('chips');
-  if (box.dataset.gear !== gear) {
-    box.dataset.gear = gear;
-    box.innerHTML = '';
-    for (const v of list) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = String(v);
-      b.dataset.v = String(v);
-      b.addEventListener('click', () => { $('ratio').value = String(v); onFormChange(true); });
-      box.append(b);
-    }
-  }
-  box.hidden = !list.length;
-  const cur = parseRatio(ratioStr);
-  for (const b of box.children) b.setAttribute('aria-pressed', cur.v === Number(b.dataset.v) ? 'true' : 'false');
-}
-
-function revHelpText(gear) {
-  if (gear === 'H') return '하모닉은 보통 출력축이 모터와 반대로 돌아서 켜 둬요. 조이스틱을 오른쪽으로 밀었을 때 반대로 돌면 바꾸세요.';
-  if (gear === 'P') return '유성은 보통 모터와 같은 방향으로 돌아서 꺼 둬요. 실제 방향이 반대면 켜세요.';
-  return '조이스틱을 오른쪽으로 밀었을 때 출력축이 반대로 돌면 켜세요.';
-}
-
-function onFormChange(user = true) {
-  if (user) app.pristine = false;
-  const f = readForm();
-  if (f.gear !== app.lastGear) {
-    if (user) $('rev').checked = f.gear === 'H';
-    app.lastGear = f.gear;
-  }
-  const v = validate(readForm());
-  app.lastV = v;
-  renderChips(f.gear, f.ratioRaw);
-  renderLevers();
-  if (app.dipConf && !app.dipDirty) app.dipConf = evaluateDip(app.dip);  // 정격 전류·속도 값이 바뀌면 경고도 다시 계산
-  renderDipResult();
-  $('revHelp').textContent = revHelpText(f.gear);
-
-  const ratioMsg = $('ratioMsg');
-  if (v.ratioErr) { ratioMsg.className = 'msg error'; ratioMsg.textContent = v.ratioErr; }
-  else if (v.warns.length) { ratioMsg.className = 'msg warn'; ratioMsg.textContent = v.warns.join(' '); }
-  else { ratioMsg.className = 'msg'; ratioMsg.textContent = ''; }
-  $('ratio').setAttribute('aria-invalid', v.ratioErr ? 'true' : 'false');
-  $('advMsg').textContent = v.advErr;
-  $('maxHz').setAttribute('aria-invalid', v.advErr.includes('펄스') ? 'true' : 'false');
-  $('maxRpm').setAttribute('aria-invalid', v.advErr.includes('모터') ? 'true' : 'false');
-  $('acc').setAttribute('aria-invalid', v.advErr.includes('가속도') ? 'true' : 'false');
-  if (v.advErr) $('adv').open = true;
-
-  if (v.ok) {
-    $('cPpr').textContent = nf(v.d.ppr, v.d.ppr % 1 ? 2 : 0);
-    $('cPpd').textContent = fmtSig(v.d.ppd);
-    $('cRes').textContent = fmtSig(v.d.res) + '°';
-    $('cMax').textContent = `${fmtSig(v.d.maxOut)} rpm (1회전 ${fmtDuration(v.d.secPerRev)})`;
-    $('cMove').textContent = `${fmtSig(v.d.moveOut)} rpm`;
-    $('cRamp').textContent = `약 ${fmtDuration(v.d.rampSec)}`;
-  } else {
-    for (const id of ['cPpr', 'cPpd', 'cRes', 'cMax', 'cMove', 'cRamp']) $(id).textContent = '-';
-  }
-  try { localStorage.setItem('gt.form', JSON.stringify({ ...f, v: 2, dip: app.dip, rated: $('rated').value })); } catch (e) { /* 저장 못 해도 괜찮음 */ }
-  renderApply();
-}
-
-function renderApply() {
-  const v = app.lastV;
-  const btn = $('btnApply'), st = $('applyState');
-  const moving = app.st && (app.st.mode === 'J' || app.st.mode === 'M');
-  btn.disabled = !app.connected || !v || !v.ok || moving || app.dipDirty;
-  let text = '', kind = '';
-  if (!app.connected) text = '연결하면 적용할 수 있어요.';
-  else if (app.dipDirty) { text = 'DIP 스위치를 바꿨어요. 확인을 누르면 적용할 수 있어요.'; kind = 'pending'; }
-  else if (v && v.dipErr) { text = v.dipErr; kind = 'pending'; }
-  else if (!v || !v.ok) text = '입력값을 고치면 적용할 수 있어요.';
-  else if (moving) text = '모터가 멈추면 적용할 수 있어요.';
-  else if (!app.devCfg || !app.devCfg.applied) { text = '아직 적용 전이에요. 적용을 눌러야 조이스틱이 움직여요.'; kind = 'pending'; }
-  else if (sameCfg(v.cfg, app.devCfg)) { text = '기기에 적용됨'; kind = 'ok'; }
-  else { text = '바뀐 값이 있어요. 적용을 눌러야 기기에 반영돼요.'; kind = 'pending'; }
-  st.textContent = text;
-  st.dataset.kind = kind;
-}
-
-function fillForm(c) {
-  const g = document.querySelector(`input[name="gear"][value="${c.gear}"]`);
-  if (g) g.checked = true;
-  app.lastGear = c.gear;
-  $('ratio').value = String(c.ratio);
-  if (DIP_FOR_MICRO[c.micro] && !(app.dipConf && app.dipConf.micro === c.micro)) {
-    app.dip.splice(0, 3, ...DIP_FOR_MICRO[c.micro]);
-  }
-  app.dipConf = evaluateDip(app.dip);
-  app.dipDirty = false;
-  $('spr').value = String(c.spr);
-  $('rev').checked = c.rev;
-  const s = document.querySelector(`input[name="step"][value="${c.step}"]`);
-  if (s) s.checked = true;
-  $('maxHz').value = String(c.maxHz);
-  $('maxRpm').value = String(c.maxRpm);
-  if (c.acc !== undefined) $('acc').value = String(c.acc);
-  onFormChange(false);
-}
-
-function setConnState(state, info) {
-  const conn = $('conn'), txt = $('connText'), btn = $('btnConnect'), demo = $('btnDemo');
-  conn.dataset.state = state;
-  if (state === 'connecting') { txt.textContent = '연결 중…'; btn.disabled = true; }
-  else if (state === 'reconnecting') { txt.textContent = `연결이 끊겨 다시 연결하는 중 (${info}/3)`; btn.disabled = true; app.connected = false; }
-  else if (state === 'connected' || state === 'demo') {
-    app.connected = true;
-    txt.textContent = state === 'demo' ? '데모 기기에 연결됨' : `${info}에 연결됨`;
-    btn.disabled = state === 'demo';
-    btn.textContent = state === 'demo' ? '연결' : '연결 끊기';
-    demo.textContent = state === 'demo' ? '데모 끝내기' : '데모 보기';
-    demo.disabled = state !== 'demo';
-    log(state === 'demo' ? '데모 기기에 연결했어요.' : `${info}에 연결했어요.`, 'ok');
-  } else {
-    const wasConnected = app.connected;
-    app.connected = false; app.devCfg = null; app.st = null;
-    $('accNote').hidden = true;
-    txt.textContent = info === 'lost' ? '연결이 끊겼어요' : '연결 안 됨';
-    btn.disabled = !bleUsable(); btn.textContent = '연결';
-    demo.disabled = false; demo.textContent = '데모 보기';
-    if (app.demo) { app.demo = false; $('joyPad').classList.remove('interactive'); $('demoKeys').hidden = true; }
-    app.link = null;
-    if (info === 'lost') log('기기와 연결이 끊겼어요. 전원과 거리를 확인하고 다시 연결하세요.', 'err');
-    else if (wasConnected) log('연결을 끊었어요.');
-    renderLive();
-  }
-  renderApply();
-  renderButtons();
-}
-
-function parseCfg(p) {
-  return { gear: p[1], ratio: Number(p[2]), micro: Number(p[3]), spr: Number(p[4]), rev: p[5] === '1', maxHz: Number(p[6]), maxRpm: Number(p[7]), step: Number(p[8]), applied: p[9] === '1', fw: p[10] || '',
-    acc: p.length >= 12 && Number.isFinite(Number(p[11])) ? Number(p[11]) : undefined };  // 1.0.0 펌웨어는 가속도를 안 보냄
-}
+const rec = new Recorder();
 
 function onLine(line) {
-  const p = line.split(' ');
-  switch (p[0]) {
-    case 'CFG': {
-      if (p.length < 11) return;
-      const c = parseCfg(p);
-      const first = !app.devCfg;
-      app.devCfg = c;
-      if (first && app.pristine) fillForm(c);
-      if (first) log(`기기 정보를 받았어요 (펌웨어 ${c.fw}).`);
-      $('accNote').hidden = c.acc !== undefined;
-      if (first && c.acc === undefined) log('이 기기 펌웨어는 예전 버전이라 가속도를 받지 못해요. 펌웨어 1.1.0을 올리면 탈조 방지 기능이 켜져요.', 'err');
-      renderApply();
-      break;
-    }
-    case 'ST': {
-      if (p.length < 9) return;
-      app.st = { mode: p[1], pos: Number(p[2]), tgt: Number(p[3]), rpm: Number(p[4]), jx: Number(p[5]), jy: Number(p[6]), btn: p[7] === '1', steps: Number(p[8]) };
-      renderLive();
-      break;
-    }
-    case 'OK': {
-      const what = p[1];
-      if (what === 'SET') log('설정을 기기에 적용했어요. 조이스틱을 쓸 수 있어요.', 'ok');
-      else if (what === 'ZERO') log('지금 위치를 0°로 잡았어요.', 'ok');
-      else if (what === 'STOP') log('정지 명령을 보냈어요.');
-      else if (what === 'FREE') log(app.st && app.st.mode === 'F' ? '모터 힘을 풀었어요.' : '모터를 고정했어요.');
-      break;
-    }
-    case 'ERR': log(ERR_TEXT[p[1]] || ('기기 오류: ' + p.slice(1).join(' ')), 'err'); break;
-    case 'EVT': { const e = EVT_TEXT[p[1]]; log(e ? e[0] : '기기 알림: ' + p.slice(1).join(' '), e ? e[1] : ''); break; }
-    default: break;
+  const p = line.trim().split(/\s+/);
+  const k = p[0];
+  if (k === 'CFG' && p.length >= 11) {
+    app.devCfg = { gear: p[1], ratio: num(p[2]), micro: num(p[3]), spr: num(p[4]), rev: p[5] === '1', maxHz: num(p[6]), maxRpm: num(p[7]), step: num(p[8]), acc: p.length > 11 ? num(p[11]) : null };
+    app.devVer = p[10];
+    render.device();
+  } else if (k === 'ST' && p.length >= 5) {
+    app.live.mode = p[1]; app.live.deg = num(p[2]); app.live.rpm = num(p[4]);
+    render.live();
+  } else if (k === 'TB' && p.length >= 13) {
+    const cfg = { gear: p[3], ratio: num(p[4]), micro: num(p[5]), spr: num(p[6]), rev: p[7] === '1', maxRpm: num(p[8]), acc: num(p[9]), step: num(p[10]) };
+    app.live = { deg: num(p[12]), rpm: 0, mode: 'I', dest: null };
+    rec.begin({ id: num(p[1]), ms: num(p[2]), cfg, tgt: num(p[11]), deg: num(p[12]) });
+  } else if (k === 'TE' && p.length >= 3) {
+    rec.end(num(p[1]), num(p[2]), num(p[3]));
+    app.live.dest = null;
+    render.live();
+  } else if (k === 'P' && p.length >= 5) {
+    app.live.deg = num(p[2]); app.live.rpm = num(p[3]); app.live.mode = p[4];
+    if (p[4] === 'I') app.live.dest = null;
+    rec.sample(num(p[1]), num(p[2]), num(p[3]), p[4]);
+    render.liveSoon();
+  } else if (k === 'EV' && p.length >= 3) {
+    const code = p[2], args = p.slice(3);
+    if (code === 'MOVE') app.live.dest = num(args[1]);
+    if (code === 'HOME') app.live.dest = 0;
+    if (app.devCfg && code === 'SPD') app.devCfg.maxRpm = num(args[0]);
+    if (app.devCfg && code === 'STEP') app.devCfg.step = num(args[0]);
+    if (app.devCfg && code === 'ACC') app.devCfg.acc = num(args[0]);
+    rec.event(num(p[1]), code, args);
+    if (code === 'SPD' || code === 'STEP' || code === 'ACC') render.device();
+    render.liveSoon();
   }
 }
 
-function renderLive() {
-  const s = app.st;
-  const chip = $('modeChip');
-  if (!app.connected || !s) {
-    chip.dataset.mode = ''; $('modeText').textContent = app.connected ? '상태 받는 중…' : '연결 안 됨';
-    $('rNow').textContent = '-'; $('rTurns').textContent = '현재 위치'; $('rTgt').textContent = '-'; $('rRpm').textContent = '-'; $('rSteps').textContent = '-';
-    $('lock').hidden = true; drawWheel(0, NaN); setJoyBall(0, 0, false); renderButtons();
+const linkHandler = {
+  line: onLine,
+  lost() { rec.stop('cut'); },
+  state(s, name, tries) {
+    app.conn = s;
+    if (name) app.devName = name;
+    if (s === 'off') { app.devCfg = null; if (tries === -1) toast('테스터기와 연결이 끊겼어요. 다시 연결을 누르세요.'); }
+    render.conn(tries);
+    render.device();
+  }
+};
+
+/* ───────────── 화면 그리기 ───────────── */
+const render = {
+  views() {
+    const logged = !!app.user;
+    $('#viewLogin').hidden = logged;
+    $('#viewMain').hidden = !logged || !!app.detailKey;
+    $('#viewDetail').hidden = !logged || !app.detailKey;
+    $('#who').hidden = !logged;
+    $('#whoId').textContent = logged ? app.user.id : '';
+    if (logged) { this.device(); this.history(); this.live(); }
+    if (app.detailKey) this.detail();
+  },
+  conn(tries) {
+    const bt = $('#bt');
+    const s = app.demo ? 'demo' : app.conn;
+    bt.dataset.state = s;
+    $('#btText').textContent = s === 'on' ? '연결됨' : s === 'demo' ? '체험 중' : s === 'busy' ? (tries ? `다시 연결하는 중 (${tries})` : '연결하는 중') : '연결 안 됨';
+  },
+  device() {
+    const on = app.conn === 'on' || !!app.demo;
+    $('#btnConnect').hidden = on;
+    $('#btnConnect').textContent = app.link && app.link.device ? '다시 연결' : '연결';
+    $('#btnConnect').disabled = !navigator.bluetooth || app.conn === 'busy';
+    $('#noBt').hidden = !!navigator.bluetooth;
+    $('#btnDisconnect').hidden = !on;
+    $('#btnDisconnect').textContent = app.demo ? '체험 그만하기' : '연결 끊기';
+    $('#btnDemo').hidden = on || app.conn === 'busy';
+    const st = $('#devStatus');
+    if (app.demo) st.textContent = '체험 중이에요. 가짜 테스터기가 테스트 한 번을 보내요.';
+    else if (app.conn === 'on') st.textContent = `${app.devName} 연결됨${app.devVer ? ' (펌웨어 ' + app.devVer + ')' : ''}`;
+    else if (app.conn === 'busy') st.textContent = '연결하는 중이에요…';
+    else st.textContent = '연결하면 테스트할 때마다 자동으로 기록돼요.';
+    const c = app.devCfg;
+    const box = $('#devCfg');
+    box.hidden = !(on && c);
+    if (on && c) {
+      box.innerHTML = [
+        ['감속기', GEAR[c.gear] || c.gear], ['감속비', trim(c.ratio, 2) + ':1'], ['마이크로스텝', c.micro === 1 ? '1 (풀스텝)' : '1/' + c.micro],
+        ['출력 방향', c.rev ? '반대' : '같음'], ['모터 최고', trim(c.maxRpm, 1) + ' rpm'], ['각도 단위', trim(c.step, 2) + '°'],
+        ...(c.acc ? [['가속도', trim(c.acc, 0) + ' rpm/초']] : [])
+      ].map(([k, v]) => `<span class="chip"><i>${k}</i>${esc(v)}</span>`).join('');
+    }
+    this.live();
+  },
+  liveSoon() {
+    if (this.pending) return;
+    this.pending = setTimeout(() => { this.pending = null; this.live(); }, 150);
+  },
+  live() {
+    const r = rec.cur;
+    const on = app.conn === 'on' || !!app.demo;
+    $('#live').hidden = !r;
+    $('#liveIdle').hidden = !!r || !on;
+    if (!r) return;
+    const L = app.live;
+    $('#dial').innerHTML = dialSVG(L.deg, L.dest);
+    $('#liveDeg').textContent = fmtDeg(L.deg);
+    $('#liveSub').textContent = `${MODE[L.mode] || L.mode} · 출력 ${num(L.rpm).toFixed(2)} rpm · ${fmtClock(r.lastMs)}`;
+    $('#liveBadge').textContent = r.status === 'running' ? '테스트 중' : '연결 끊김';
+    $('#liveBadge').className = 'badge ' + (r.status === 'running' ? 'run' : 'cut');
+    $('#liveId').textContent = `${r.testId}번 테스트 · ${cfgText(r.cfg)}`;
+    const now = Date.now();
+    if (!this.chartAt || now - this.chartAt > 700) { $('#liveChart').innerHTML = chartSVG(r, { w: 380, h: 170 }); this.chartAt = now; }
+    if (!this.listAt || now - this.listAt > 2000) { this.history(); this.listAt = now; }  // 목록의 진행 중 줄도 갱신
+    $('#liveEv').innerHTML = r.events.slice(-5).reverse().map((e) => `<li><span>${fmtClock(e.t)}</span><span>${esc(eventText(e))}</span></li>`).join('');
+  },
+  history() {
+    const list = app.history;
+    $('#histCount').textContent = String(list.length);
+    $('#histEmpty').hidden = list.length > 0;
+    $('#storeWhere').textContent = app.store && app.store.kind === 'cloud' ? '클라우드에 저장' : '이 브라우저에 저장';
+    $('#hist').innerHTML = list.map((r) => {
+      const s = rec.cur && rec.cur.key === r.key ? summarize(rec.cur) : (r.sum || summarize(r));  // 진행 중이면 지금까지
+      const badge = r.status === 'running' ? '<span class="badge run">진행 중</span>' : r.status === 'cut' ? '<span class="badge cut">연결 끊김</span>' : r.demo ? '<span class="badge demo">체험</span>' : '';
+      return `<li><button type="button" data-key="${esc(r.key)}">
+        <span class="when">${esc(fmtWhenShort(r.startedAt))}</span>
+        <span class="side">${badge}<span>${fmtDur(s.durMs)}</span></span>
+        <span class="what">${esc(cfgText(r.cfg))} · 이동 ${s.moves}번 · ${trim(s.travel / 360, 2)}바퀴</span>
+      </button></li>`;
+    }).join('');
+  },
+  detail() {
+    const r = app.history.find((h) => h.key === app.detailKey);
+    if (!r) { app.detailKey = null; this.views(); return; }
+    const s = summarize(r), c = r.cfg;
+    $('#dTitle').textContent = fmtWhen(r.startedAt);
+    const b = $('#dBadge');
+    b.textContent = r.status === 'running' ? '진행 중' : r.status === 'cut' ? '연결 끊김' : r.demo ? '체험' : '완료';
+    b.className = 'badge ' + (r.status === 'running' ? 'run' : r.status === 'cut' ? 'cut' : r.demo ? 'demo' : '');
+    $('#dStats').innerHTML = [
+      [fmtDur(s.durMs), '걸린 시간'], [`${s.moves}번`, '각도 이동'],
+      [`${trim(s.travel, 1)}°`, `총 회전 (${trim(s.travel / 360, 2)}바퀴)`], [`${trim(s.maxRpm, 2)} rpm`, '최고 출력 속도']
+    ].map(([v, k]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+    $('#dChart').innerHTML = chartSVG(r);
+    // 테스트 중에 바꾼 값은 "시작 → 마지막"으로
+    const last = (code, v0) => { const e = r.events.filter((x) => x.c === code).pop(); return e ? num(e.a) : v0; };
+    const chg = (code, v0, unit, d) => { const v1 = last(code, v0); return trim(v0, d) + unit + (v1 !== v0 ? ` → ${trim(v1, d)}${unit} (테스트 중 바꿈)` : ''); };
+    $('#dCfg').innerHTML = [
+      ['테스트 번호', `${r.testId}번 (${esc(r.device)})`], ['감속기 종류', GEAR[c.gear] || c.gear], ['감속비', trim(c.ratio, 2) + ':1'],
+      ['마이크로스텝', c.micro === 1 ? '1 (풀스텝)' : '1/' + c.micro], ['모터 스텝각', c.spr === 400 ? '0.9° (400스텝)' : '1.8° (200스텝)'],
+      ['출력 방향', c.rev ? '모터와 반대' : '모터와 같음'], ['모터 최고 속도', chg('SPD', c.maxRpm, ' rpm', 1)],
+      ['가속도', chg('ACC', c.acc, ' rpm/초', 0)], ['각도 단위', chg('STEP', c.step, '°', 2)], ['시작 때 설정 각도', fmtSigned(r.startTgt, 2) + '°'],
+      ['시작', fmtWhen(r.startedAt)], ['끝', r.endedAt ? fmtWhen(r.endedAt) : '—'], ['펌웨어', r.ver || '—']
+    ].map(([k, v]) => `<tr><th scope="row">${k}</th><td>${esc(v)}</td></tr>`).join('');
+    $('#dEv').innerHTML = r.events.length
+      ? '<tr><th scope="col">시간</th><th scope="col">내용</th></tr>' + r.events.map((e) => `<tr><td>${fmtClock(e.t)}</td><td>${esc(eventText(e))}</td></tr>`).join('')
+      : '<tr><td colspan="2" class="muted">기록된 동작이 없어요</td></tr>';
+    const del = $('#btnDel');
+    del.classList.remove('armed');
+    del.textContent = '기록 삭제';
+  }
+};
+
+/* ───────────── 로그인 ───────────── */
+function setSignUp(on) {
+  app.signUpMode = on;
+  $('#tabIn').setAttribute('aria-selected', String(!on));
+  $('#tabUp').setAttribute('aria-selected', String(on));
+  $('#authTitle').textContent = on ? '회원가입' : '로그인';
+  $('#btnAuth').textContent = on ? '가입하고 시작하기' : '로그인';
+  $('#rowPw2').hidden = !on;
+  $('#inPw').autocomplete = on ? 'new-password' : 'current-password';
+  $('#authErr').textContent = '';
+}
+
+async function submitAuth(e) {
+  e.preventDefault();
+  const id = $('#inId').value.trim().toLowerCase(), pw = $('#inPw').value, err = $('#authErr');
+  if (!/^[a-z0-9._-]{3,20}$/.test(id)) { err.textContent = '아이디는 영어 소문자·숫자·. _ -로 3~20자예요.'; return; }
+  if (/^\.|\.$|\.\./.test(id)) { err.textContent = '점(.)은 아이디 맨 앞이나 맨 끝에 올 수 없고, 두 개를 붙여 쓸 수 없어요.'; return; }
+  if (pw.length < 6) { err.textContent = AUTH_TEXT.weak; return; }
+  if (app.signUpMode && pw !== $('#inPw2').value) { err.textContent = '비밀번호 확인이 달라요.'; return; }
+  const btn = $('#btnAuth');
+  btn.disabled = true;
+  err.textContent = '';
+  try {
+    app.user = app.signUpMode ? await app.store.signUp(id, pw) : await app.store.signIn(id, pw);
+    $('#inPw').value = ''; $('#inPw2').value = '';
+    await loadHistory();
+    toast(app.signUpMode ? `${id} 아이디를 만들었어요` : `${id}로 로그인했어요`);
+  } catch (ex) {
+    err.textContent = (ex instanceof AuthError && AUTH_TEXT[ex.code]) || AUTH_TEXT.other;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function loadHistory() {
+  try { app.history = app.user ? await app.store.list() : []; }
+  catch { app.history = []; toast('기록을 불러오지 못했어요. 인터넷 연결을 확인하세요.'); }
+  render.views();
+  offerMigrate();
+}
+
+// 클라우드를 켠 뒤: 이 브라우저에 있던 기록을 옮길지 물어봄
+function offerMigrate() {
+  const box = $('#migrate');
+  box.hidden = true;
+  if (!app.user || app.store.kind !== 'cloud') return;
+  let local = [];
+  try { local = JSON.parse(localStorage.getItem('gt.tests.' + app.user.id) || '[]'); } catch { local = []; }
+  if (!local.length || localStorage.getItem('gt.moved.' + app.user.id)) return;
+  box.hidden = false;
+  box.innerHTML = `이 브라우저에만 저장된 기록이 ${local.length}개 있어요. <button class="btn quiet" type="button" id="btnMove">클라우드로 옮기기</button>`;
+  $('#btnMove').onclick = async () => {
+    try {
+      for (const r of local) await app.store.save({ ...r, sum: summarize(r) });
+      localStorage.setItem('gt.moved.' + app.user.id, '1');
+      toast(`기록 ${local.length}개를 옮겼어요`);
+      await loadHistory();
+    } catch { toast('옮기지 못했어요. 인터넷 연결을 확인하세요.'); }
+  };
+}
+
+async function logout() {
+  if (app.demo) app.endDemo();
+  if (app.link) await app.link.disconnect();
+  rec.stop('cut');
+  await rec.chain;
+  await app.store.signOut();
+  app.user = null; app.history = []; app.detailKey = null; rec.cur = null;
+  setSignUp(false);
+  $('#inPw').value = ''; $('#inPw2').value = '';
+  render.views();
+}
+
+/* ───────────── 연결 ───────────── */
+async function connect() {
+  if (!app.link) app.link = new BleLink(linkHandler);
+  try {
+    if (app.link.device) { app.link.manual = false; await app.link.open(); }
+    else await app.link.connect();
+  } catch (e) {
+    const name = e && e.name;
+    if (name === 'NotFoundError') toast('테스터기를 고르지 않았어요.');
+    else toast('연결하지 못했어요. 테스터기가 켜져 있는지 확인하세요.');
+    linkHandler.state('off');
+  }
+}
+
+app.endDemo = () => {
+  if (!app.demo) return;
+  app.demo.stop();
+  app.demo = null;
+  rec.stop('cut');
+  app.devCfg = null;
+  render.conn();
+  render.device();
+};
+
+function startDemo() {
+  app.demo = new DemoTester(onLine);
+  app.demo.t0 = performance.now();
+  app.devName = 'Demo';
+  render.conn();
+  app.demo.start();
+  render.device();
+}
+
+/* ───────────── 시작 ───────────── */
+$('#tabIn').onclick = () => setSignUp(false);
+$('#tabUp').onclick = () => setSignUp(true);
+$('#formAuth').onsubmit = submitAuth;
+$('#btnLogout').onclick = logout;
+$('#btnConnect').onclick = connect;
+$('#btnDisconnect').onclick = () => { if (app.demo) app.endDemo(); else if (app.link) app.link.disconnect(); };
+$('#btnDemo').onclick = startDemo;
+$('#hist').onclick = (e) => {
+  const b = e.target.closest('button[data-key]');
+  if (!b) return;
+  app.detailKey = b.dataset.key;
+  render.views();
+  window.scrollTo(0, 0);
+};
+$('#btnBack').onclick = () => { app.detailKey = null; render.views(); };
+$('#btnCsv').onclick = () => {
+  const r = app.history.find((h) => h.key === app.detailKey);
+  if (!r) return;
+  const rows = [['시간(초)', '각도(°)', '출력 rpm', '상태', '동작']];
+  const s = r.samples;
+  const items = s.t.map((t, i) => ({ t, row: [(t / 1000).toFixed(1), s.d[i].toFixed(3), s.r[i].toFixed(3), MODE[s.m[i]] || s.m[i], ''] }));
+  for (const e of r.events) items.push({ t: e.t, row: [(e.t / 1000).toFixed(1), '', '', '', eventText(e)] });
+  items.sort((a, b) => a.t - b.t);
+  for (const it of items) rows.push(it.row);
+  const csv = '﻿' + rows.map((row) => row.map((v) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `감속기테스트_${new Date(r.startedAt).toISOString().slice(0, 16).replace(/[-:T]/g, '')}_${r.testId}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('#btnDel').onclick = async () => {
+  const b = $('#btnDel');
+  if (!b.classList.contains('armed')) {
+    b.classList.add('armed');
+    b.textContent = '한 번 더 누르면 삭제';
+    clearTimeout(b.timer);
+    b.timer = setTimeout(() => { b.classList.remove('armed'); b.textContent = '기록 삭제'; }, 4000);
     return;
   }
-  chip.dataset.mode = s.mode;
-  $('modeText').textContent = MODE_TEXT[s.mode] || s.mode;
-  $('rNow').textContent = `${nf(s.pos, 3)}°`;
-  const turns = Math.trunc(s.pos / 360);
-  const rest = s.pos - turns * 360;
-  $('rTurns').textContent = turns ? `${turns > 0 ? '+' : ''}${turns}바퀴 ${rest >= 0 ? '+' : ''}${nf(rest, 3)}°` : '현재 위치';
-  $('rTgt').textContent = `${s.tgt > 0 ? '+' : ''}${fmtAngle(s.tgt)}°`;
-  const ar = Math.abs(s.rpm);
-  const dir = s.rpm > 0.0005 ? '정방향' : s.rpm < -0.0005 ? '역방향' : '';
-  $('rRpm').innerHTML = `${ar < 0.0005 ? '0' : fmtSig(ar)}<small>rpm${dir ? ' ' + dir : ''}</small>`;
-  $('rSteps').textContent = nf(s.steps, 0);
-  $('lock').hidden = s.mode !== 'L';
-  drawWheel(s.pos, s.tgt);
-  if (!app.demo) setJoyBall(s.jx, s.jy, s.btn);
-  renderButtons();
-  renderApply();
-}
-
-function renderButtons() {
-  const s = app.st, on = app.connected && !!s;
-  const moving = on && (s.mode === 'J' || s.mode === 'M');
-  $('btnStop').disabled = !on;
-  $('btnZero').disabled = !on || moving;
-  $('btnFree').disabled = !on || moving;
-  $('btnFree').textContent = on && s.mode === 'F' ? '모터 고정' : '모터 힘 풀기';
-}
-
-function bluetoothBlockedByPage() {
-  // 이 화면(프레임)에서 블루투스가 허용되는지 브라우저에 물어봄
+  const key = app.detailKey;
   try {
-    const fp = document.permissionsPolicy || document.featurePolicy;
-    if (fp && typeof fp.features === 'function' && fp.features().includes('bluetooth')) return !fp.allowsFeature('bluetooth');
-  } catch (e) { /* 확인 못 하면 막히지 않은 것으로 봄 */ }
-  return false;
-}
+    await app.store.remove(key);
+    app.history = app.history.filter((h) => h.key !== key);
+    app.detailKey = null;
+    toast('기록을 삭제했어요');
+    render.views();
+  } catch { toast('삭제하지 못했어요. 인터넷 연결을 확인하세요.'); }
+};
 
-function bleUsable() {
-  return !!(navigator.bluetooth && window.isSecureContext && location.protocol !== 'file:' && !bluetoothBlockedByPage());
-}
+window.addEventListener('beforeunload', () => { rec.stop('cut'); });
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});  // 인터넷이 없어도 열리게
 
-function showBanner() {
-  const b = $('banner');
-  let msg = '';
-  if (location.protocol === 'file:') msg = '파일을 직접 열면 블루투스 연결이 막혀요. GitHub Pages 주소(https://…)로 열어 주세요. 화면만 확인하려면 데모 보기를 누르세요.';
-  else if (!navigator.bluetooth) msg = '이 브라우저는 블루투스 연결을 지원하지 않아요. 크롬이나 엣지에서 열어 주세요. 화면만 확인하려면 데모 보기를 누르세요.';
-  else if (!window.isSecureContext) msg = '블루투스는 https 주소에서만 쓸 수 있어요.';
-  else if (bluetoothBlockedByPage()) msg = '이 화면에서는 브라우저가 블루투스 연결을 막고 있어요. 화면만 확인하려면 데모 보기를 누르세요.';
-  b.textContent = msg;
-  b.hidden = !msg;
-  $('btnConnect').disabled = !bleUsable();
-}
-
-async function connectBle() {
-  if (app.link) { await app.link.disconnect(); return; }
-  if (navigator.bluetooth.getAvailability) {
-    try {
-      if (!(await navigator.bluetooth.getAvailability())) { log('노트북 블루투스가 꺼져 있어요. 켜고 다시 연결하세요.', 'err'); return; }
-    } catch (e) { /* 확인 못 해도 계속 */ }
-  }
-  const link = new BleLink({ line: onLine, state: setConnState, error: (m) => log(m, 'err') });
-  app.link = link;
-  try {
-    await link.connect();
-  } catch (e) {
-    app.link = null;
-    const name = e && e.name;
-    if (name === 'NotFoundError') log('기기 선택을 취소했어요. 목록에 GearTester가 없으면 보드 전원을 확인하세요.');
-    else if (name === 'SecurityError') log('브라우저가 블루투스 연결을 막았어요. 크롬이나 엣지에서 열었는지 확인하세요.', 'err');
-    else log('연결하지 못했어요: ' + (e && e.message ? e.message : e), 'err');
-    setConnState('disconnected');
-  }
-}
-
-async function toggleDemo() {
-  if (app.demo && app.link) { await app.link.disconnect(); return; }
-  if (app.link) return;
-  app.demo = true;
-  app.link = new DemoLink({ line: onLine, state: setConnState, error: (m) => log(m, 'err') });
-  $('joyPad').classList.add('interactive');
-  $('demoKeys').hidden = false;
-  await app.link.connect();
-}
-
-function send(line) { if (app.link && app.connected) app.link.send(line); }
-
-function applySettings() {
-  const v = validate(readForm());
-  if (!v.ok) { onFormChange(false); return; }
-  const c = v.cfg;
-  const accPart = app.devCfg && app.devCfg.acc !== undefined ? ` ${c.acc}` : '';  // 예전 펌웨어에는 가속도를 보내지 않음
-  send(`SET ${c.gear} ${c.ratioStr} ${c.micro} ${c.spr} ${c.rev ? 1 : 0} ${c.maxHz} ${c.maxRpm} ${c.step}${accPart}`);
-}
-
-/* 데모 조이스틱: 그림을 끌거나 키보드로 조작 */
-function setupDemoJoystick() {
-  const pad = $('joyPad');
-  let dragging = false;
-  const fromEvent = (e) => {
-    const r = pad.getBoundingClientRect();
-    let x = ((e.clientX - r.left) / r.width - 0.5) * 2.4, y = -((e.clientY - r.top) / r.height - 0.5) * 2.4;
-    x = Math.max(-1, Math.min(1, x)); y = Math.max(-1, Math.min(1, y));
-    return [x, y];
-  };
-  const update = (x, y) => {
-    if (!app.demo || !app.link) return;
-    app.link.joy.x = x; app.link.joy.y = y;
-    setJoyBall(x, y, app.link.joy.btn);
-  };
-  pad.addEventListener('pointerdown', (e) => { if (!app.demo) return; dragging = true; pad.setPointerCapture(e.pointerId); update(...fromEvent(e)); });
-  pad.addEventListener('pointermove', (e) => { if (dragging) update(...fromEvent(e)); });
-  const end = () => { if (!dragging) return; dragging = false; update(0, 0); };
-  pad.addEventListener('pointerup', end);
-  pad.addEventListener('pointercancel', end);
-  pad.addEventListener('dblclick', () => press());
-  const keys = new Set();
-  const press = () => {
-    if (!app.demo || !app.link) return;
-    app.link.joy.btn = true; setJoyBall(app.link.joy.x, app.link.joy.y, true);
-    setTimeout(() => { if (app.link && app.link.joy) { app.link.joy.btn = false; setJoyBall(app.link.joy.x, app.link.joy.y, false); } }, 120);
-  };
-  const fromKeys = () => update((keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0), (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0));
-  document.addEventListener('keydown', (e) => {
-    if (!app.demo || e.target.closest('input, select, textarea, button, summary')) return;
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) { e.preventDefault(); keys.add(e.key); fromKeys(); }
-    else if (e.key === ' ') { e.preventDefault(); if (!e.repeat) press(); }
-  });
-  document.addEventListener('keyup', (e) => { if (keys.delete(e.key)) fromKeys(); });
-}
-
-function init() {
-  buildTicks();
-  try {
-    const saved = JSON.parse(localStorage.getItem('gt.form') || 'null');
-    if (saved && typeof saved === 'object') {
-      const g = document.querySelector(`input[name="gear"][value="${saved.gear}"]`); if (g) g.checked = true;
-      if (typeof saved.ratioRaw === 'string') $('ratio').value = saved.ratioRaw;
-      if (Array.isArray(saved.dip) && saved.dip.length === 6) app.dip = saved.dip.map(Boolean);
-      if (typeof saved.rated === 'string') $('rated').value = saved.rated;
-      if (saved.spr === 200 || saved.spr === 400) $('spr').value = String(saved.spr);
-      $('rev').checked = !!saved.rev;
-      const s = document.querySelector(`input[name="step"][value="${saved.step}"]`); if (s) s.checked = true;
-      if (typeof saved.maxHzRaw === 'string') $('maxHz').value = saved.maxHzRaw;
-      // 1.0.0 기본값 600 rpm은 탈조가 잘 나서 새 기본값 300으로 (직접 바꾼 값은 그대로)
-      if (typeof saved.maxRpmRaw === 'string') $('maxRpm').value = saved.v !== 2 && saved.maxRpmRaw.trim() === '600' ? '300' : saved.maxRpmRaw;
-      if (typeof saved.accRaw === 'string') $('acc').value = saved.accRaw;
-      app.lastGear = saved.gear || 'H';
-    }
-  } catch (e) { /* 저장값 없음 */ }
-  for (const el of document.querySelectorAll('input[name="gear"], input[name="step"], #spr, #rev')) el.addEventListener('change', () => onFormChange(true));
-  for (const id of ['ratio', 'maxHz', 'maxRpm', 'acc', 'rated']) $(id).addEventListener('input', () => onFormChange(true));
-  $('btnDip').addEventListener('click', () => confirmDip(true));
-  app.dipConf = evaluateDip(app.dip);
-  $('ratio').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !$('btnApply').disabled) applySettings(); });
-  $('btnApply').addEventListener('click', applySettings);
-  $('btnConnect').addEventListener('click', connectBle);
-  $('btnDemo').addEventListener('click', toggleDemo);
-  $('btnStop').addEventListener('click', () => send('STOP'));
-  $('btnZero').addEventListener('click', () => send('ZERO'));
-  $('btnFree').addEventListener('click', () => send(app.st && app.st.mode === 'F' ? 'FREE 0' : 'FREE 1'));
-  setupDemoJoystick();
-  showBanner();
-  onFormChange(false);
-  renderLive();
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
-  }
-}
-init();
+(async () => {
+  app.store = FIREBASE_CONFIG ? new CloudStore(FIREBASE_CONFIG) : new LocalStore();
+  $('#storeNote').textContent = app.store.kind === 'cloud'
+    ? '어느 컴퓨터에서나 같은 아이디로 로그인하면 기록을 볼 수 있어요.'
+    : '지금은 계정과 기록을 이 브라우저 안에만 저장해요. 다른 컴퓨터에서도 보려면 클라우드를 켜야 해요.';
+  try { app.user = await app.store.init(); }
+  catch { app.user = null; $('#authErr').textContent = '클라우드에 연결하지 못했어요. 인터넷 연결을 확인하세요.'; }
+  setSignUp(false);
+  render.conn();
+  await loadHistory();
+  window.__gt = { app, rec, onLine, summarize, chartSVG };  // 시험용
+})();
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // 오프라인에서도 사이트가 열리도록 파일을 저장해 두는 서비스 워커
-const CACHE = 'gear-tester-v1';
+const CACHE = 'gear-tester-v2';  // 사이트를 바꾸면 숫자를 올려서 예전 저장본을 지움
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
