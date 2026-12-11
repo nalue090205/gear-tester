@@ -140,6 +140,43 @@ main { max-width: 1180px; margin: 0 auto; padding: 20px; }
 .chip { display: inline-flex; gap: 5px; padding: 3px 9px; border-radius: var(--r-s); background: var(--well); border: 1px solid var(--line); font-size: 13.5px; }
 .chip i { font-style: normal; color: var(--ink-3); }
 
+/* 테스터기 화면 (연결하면 테스터기 LCD가 그대로 보이고, 눌러서 조작) */
+.mirror {
+  display: grid; justify-items: center; gap: 14px;
+  margin: 0 0 16px; padding: 16px 0 14px;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.lcd {
+  width: min(272px, 100%); aspect-ratio: 1 / 1; padding: 10px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #3B424B, #1A1E23 72%);
+  box-shadow: 0 1px 3px rgba(16, 20, 24, .28), inset 0 0 0 1px rgba(255, 255, 255, .07);
+}
+.lcd canvas {
+  display: block; width: 100%; height: 100%; border-radius: 50%; background: #000;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.lcd canvas.can { cursor: pointer; }
+.pad { display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap; }
+.dpad { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); gap: 4px; }
+.key {
+  display: grid; place-items: center; padding: 0;
+  border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--panel);
+  font-weight: 600; font-size: 14px; color: var(--ink); cursor: pointer;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.key:hover { background: var(--well); }
+.key.down { background: var(--ink); border-color: var(--ink); color: #fff; }
+.key svg { width: 18px; height: 18px; }
+.k-up { grid-column: 2; grid-row: 1; }
+.k-left { grid-column: 1; grid-row: 2; }
+.k-ok { grid-column: 2; grid-row: 2; border-radius: 50%; font-size: 13.5px; }
+.k-right { grid-column: 3; grid-row: 2; }
+.k-down { grid-column: 2; grid-row: 3; }
+.side-keys { display: grid; gap: 8px; }
+.side-keys .key { min-height: 46px; padding: 0 16px; }
+.mirror-note { text-align: center; max-width: 36ch; }
+.mirror-old { margin: 0 0 14px; }
+
 /* 테스트 중 (테스터기 원형 화면을 줄인 모양) */
 .live { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .live-top { display: flex; align-items: center; gap: 14px; }
@@ -262,6 +299,24 @@ table.ev td:first-child { color: var(--ink-3); white-space: nowrap; width: 72px;
           <button class="btn" id="btnDisconnect" type="button" hidden>연결 끊기</button>
           <button class="btn quiet" id="btnDemo" type="button">기기 없이 체험해 보기</button>
         </div>
+        <div class="mirror" id="mirror" hidden>
+          <div class="lcd"><canvas id="lcd" width="240" height="240" role="img" aria-label="테스터기 화면. 줄이나 버튼을 누르면 테스터기에서 눌려요"></canvas></div>
+          <div class="pad" role="group" aria-label="테스터기 버튼">
+            <div class="dpad">
+              <button class="key k-up" type="button" data-dir="up" aria-label="위"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 11.5 9 6.5l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="key k-left" type="button" data-dir="left" aria-label="왼쪽"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 4 6.5 9l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="key k-ok" type="button" data-key="ok">확인</button>
+              <button class="key k-right" type="button" data-dir="right" aria-label="오른쪽"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 4l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="key k-down" type="button" data-dir="down" aria-label="아래"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 6.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <div class="side-keys">
+              <button class="key" type="button" data-key="back">뒤로</button>
+              <button class="key" type="button" data-key="both">확인+뒤로</button>
+            </div>
+          </div>
+          <p class="small muted mirror-note">화면을 누르거나 아래 버튼을 쓰면 테스터기에서 조작한 것과 같아요. 길게 누르기도 돼요.</p>
+        </div>
+        <p class="small muted mirror-old" id="mirrorOld" hidden>테스터기 펌웨어를 2.5.0으로 올리면 테스터기 화면이 여기에도 보여요.</p>
         <div class="chips" id="devCfg" hidden></div>
         <div class="live" id="live" hidden>
           <div class="live-top">
@@ -532,6 +587,7 @@ class BleLink {
     this.retries = 0;
     this.h.state('on', this.name);
     this.send('HELLO');
+    this.send('MIRROR 1');  // 테스터기 화면도 보내 달라고 (2.5.0부터. 그 전 펌웨어는 그냥 무시)
   }
   onValue(e) {
     const dv = e.target.value;
@@ -574,6 +630,326 @@ class BleLink {
     if (this.device && this.device.gatt.connected) this.device.gatt.disconnect();
     else this.h.state('off');
   }
+}
+
+/* ───────────── 테스터기 화면 (사이트에 똑같이 보이기) ─────────────
+   테스터기가 "어디에 무엇을 그렸는지"를 줄로 보내면(~F … ~E) 여기서 똑같이 다시 그려요 (사진이 아니라서 빨라요).
+   화면에서 누를 수 있는 자리(~Z)를 누르면 TAP, 아래 버튼은 IN으로 테스터기에 알려요. */
+const LCD_KR = '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif';
+const LCD_NUM = 'Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif';
+const LCD_FONT = { 0: `12px ${LCD_KR}`, 1: `16px ${LCD_KR}`, 2: `bold 16px ${LCD_KR}`, 3: `bold 23px ${LCD_NUM}`, 4: `bold 34px ${LCD_NUM}` };
+const LCD_TEXT = /^~T (-?\d+) (-?\d+) (\d+) (\d+) ([0-9A-Fa-f]{1,4}) (-?\d+) (.*)$/;
+const MIRROR_VER = '2.5.0';    // 이 버전부터 화면을 보내요
+const KEEP_MS = 250;           // 누르고 있는 동안 테스터기에 다시 알리는 간격 (1.5초 넘게 끊기면 테스터기가 뗀 것으로 침)
+
+function rgb565(h) {
+  const v = parseInt(h, 16) || 0;
+  return `rgb(${Math.round(((v >> 11) & 31) * 255 / 31)},${Math.round(((v >> 5) & 63) * 255 / 63)},${Math.round((v & 31) * 255 / 31)})`;
+}
+function verLess(a, b) {
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0; }
+  return false;
+}
+function roundRectPath(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+const mirror = {
+  cv: null, ctx: null,
+  cur: null,                 // 받는 중인 화면
+  frame: null, scr: -1, zones: [],   // 마지막으로 다 받은 화면
+  press: null,               // 누르고 있는 자리 (밝게 표시)
+  bad: 0, resendAt: 0, drawPending: false, enc: new TextEncoder(),
+  reset() {
+    this.cur = null; this.frame = null; this.scr = -1; this.zones = []; this.press = null;
+    render.mirror();
+  },
+  line(l) {
+    if (l.startsWith('~F ')) {
+      const p = l.split(' ');
+      this.cur = { seq: p[1], scr: num(p[2]), lines: [] };
+      return;
+    }
+    const c = this.cur;
+    if (!c) {
+      if (l.startsWith('~E ')) { this.bad++; this.resend(); }  // 앞부분(~F)이 깨진 화면: 다시 받음
+      return;
+    }
+    if (!l.startsWith('~E ')) {
+      c.lines.push(l);
+      if (c.lines.length > 600) { this.cur = null; this.resend(); }
+      return;
+    }
+    this.cur = null;
+    const p = l.split(' ');
+    let bytes = 0, sum = 0;
+    for (const x of c.lines) {
+      const b = this.enc.encode(x);
+      bytes += b.length + 1;
+      for (const v of b) sum += v;
+      sum += 10;
+    }
+    if (p[1] !== c.seq || bytes !== num(p[2]) || (sum & 0xFFFF) !== num(p[3])) {  // 중간에 빠진 조각이 있음: 다시 받음
+      this.bad++;
+      this.resend();
+      return;
+    }
+    const first = !this.frame;
+    this.frame = c.lines;
+    this.scr = c.scr;
+    this.zones = c.lines.filter((x) => x.startsWith('~Z ')).map((x) => {
+      const q = x.split(' ').map(Number);
+      return { x: q[1], y: q[2], w: q[3], h: q[4], idx: q[5], p: q[6] === 1 };
+    });
+    if (this.press && !this.zones.some((z) => z.idx === this.press.idx)) this.press = null;
+    if (first) render.mirror();
+    this.drawSoon();
+  },
+  resend() {
+    const now = Date.now();
+    if (now - this.resendAt < 1000) return;
+    this.resendAt = now;
+    remote.push('MIRROR 1');
+  },
+  drawSoon() {
+    if (this.drawPending) return;
+    this.drawPending = true;
+    requestAnimationFrame(() => { this.drawPending = false; this.draw(); });
+  },
+  fit() {
+    const cv = this.cv;
+    const css = cv.clientWidth;
+    if (css > 0) {  // 화면 크기 × 화면 배율만큼 점을 만들어 또렷하게
+      const px = Math.max(240, Math.round(css * (window.devicePixelRatio || 1)));
+      if (cv.width !== px) { cv.width = px; cv.height = px; }
+    }
+    return cv.width / 240;
+  },
+  draw() {
+    const ctx = this.ctx;
+    if (!ctx || !this.frame) return;
+    const k = this.fit();
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, 240, 240);
+    for (const l of this.frame) this.op(ctx, l);
+    if (this.press) {  // 누른 자리를 살짝 밝게 (테스터기 화면이 바뀌기 전에도 눌린 게 보이게)
+      const z = this.press;
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      roundRectPath(ctx, z.x, z.y, z.w, z.h, Math.min(z.w, z.h) / 2);
+      ctx.fill();
+    }
+  },
+  line2(ctx, x0, y0, x1, y1, r, col) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = Math.max(1, 2 * r);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0 + 0.5, y0 + 0.5);
+    ctx.lineTo(x1 + 0.5, y1 + 0.5);
+    ctx.stroke();
+  },
+  op(ctx, l) {
+    const t = l[1];
+    if (t === 'T') {
+      const m = LCD_TEXT.exec(l);
+      if (!m) return;
+      const x = +m[1], y = +m[2], f = +m[3], a = +m[4], w = +m[6], s = m[7];
+      if (!s) return;
+      ctx.font = LCD_FONT[f] || LCD_FONT[1];
+      ctx.fillStyle = rgb565(m[5]);
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = a === 4 ? 'left' : a === 6 ? 'right' : 'center';
+      const mw = ctx.measureText(s).width;
+      const sx = mw > 0 && w > 0 ? Math.min(1.25, Math.max(0.8, w / mw)) : 1;  // 테스터기 글자 폭에 맞춤 (자리가 똑같게)
+      ctx.save();
+      ctx.translate(x, y + 0.5);
+      ctx.scale(sx, 1);
+      ctx.fillText(s, 0, 0);
+      ctx.restore();
+      return;
+    }
+    const a = l.slice(3).split(' ');
+    const n = a.map(Number);
+    const col = rgb565(a[a.length - 1]);
+    switch (t) {
+      case 'R': ctx.fillStyle = col; ctx.fillRect(n[0], n[1], n[2], n[3]); break;
+      case 'Q': ctx.fillStyle = col; roundRectPath(ctx, n[0], n[1], n[2], n[3], n[4]); ctx.fill(); break;
+      case 'q':
+        ctx.strokeStyle = col; ctx.lineWidth = 1;
+        roundRectPath(ctx, n[0] + 0.5, n[1] + 0.5, n[2] - 1, n[3] - 1, n[4] - 0.5); ctx.stroke();
+        break;
+      case 'C': ctx.fillStyle = col; ctx.beginPath(); ctx.arc(n[0] + 0.5, n[1] + 0.5, n[2] + 0.5, 0, 2 * Math.PI); ctx.fill(); break;
+      case 'c':
+        ctx.strokeStyle = col; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(n[0] + 0.5, n[1] + 0.5, n[2], 0, 2 * Math.PI); ctx.stroke();
+        break;
+      case 'V':
+        ctx.fillStyle = col; ctx.beginPath();
+        ctx.moveTo(n[0] + 0.5, n[1] + 0.5); ctx.lineTo(n[2] + 0.5, n[3] + 0.5); ctx.lineTo(n[4] + 0.5, n[5] + 0.5);
+        ctx.closePath(); ctx.fill();
+        break;
+      case 'L': this.line2(ctx, n[0], n[1], n[2], n[3], n[4] / 10, col); break;
+      case 'A': {  // 각도 0 = 위, 시계 방향
+        const from = n[0] / 10, sweep = n[1] / 10;
+        ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, 2 * n[3] / 10); ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(120.5, 120.5, n[2] / 10, (from - 90) * Math.PI / 180, (from + sweep - 90) * Math.PI / 180, sweep < 0);
+        ctx.stroke();
+        break;
+      }
+      case 'O': {  // 테두리 눈금: 테스터기와 같은 모양
+        const big = rgb565(a[0]), small = rgb565(a[1]);
+        const P = (deg, r) => [Math.round(120 + r * Math.sin(deg * Math.PI / 180)), Math.round(120 - r * Math.cos(deg * Math.PI / 180))];
+        for (let d = 0; d < 360; d += 6) {
+          if (d === 36 || d === 42) continue;  // 블루투스 표시 자리
+          const major = d % 30 === 0;
+          const [x0, y0] = P(d, major ? 105 : 111), [x1, y1] = P(d, 117);
+          this.line2(ctx, x0, y0, x1, y1, major ? 1.2 : 0.7, major ? big : small);
+        }
+        break;
+      }
+      default: break;  // ~Z (누를 자리)는 그리지 않음
+    }
+  },
+  hit(e) {
+    const r = this.cv.getBoundingClientRect();
+    if (!r.width) return null;
+    const x = (e.clientX - r.left) * 240 / r.width, y = (e.clientY - r.top) * 240 / r.height;
+    if ((x - 120) ** 2 + (y - 120) ** 2 > 120 * 120) return null;  // 둥근 화면 밖
+    for (let i = this.zones.length - 1; i >= 0; i--) {
+      const z = this.zones[i];
+      if (x >= z.x && x < z.x + z.w && y >= z.y && y < z.y + z.h) return z;
+    }
+    return null;
+  }
+};
+
+// 사이트에서 누른 것을 테스터기로 (한 줄씩 차례로. 같은 줄이 이미 기다리고 있으면 또 넣지 않음)
+const remote = {
+  keys: new Set(), dirs: [], zone: null, q: [], busy: false, timer: null,
+  get ok() { return this.keys.has('ok') || this.keys.has('both'); },
+  get back() { return this.keys.has('back') || this.keys.has('both'); },
+  get dir() { return this.dirs[this.dirs.length - 1] || ''; },
+  held() { return this.ok || this.back || !!this.dir || !!this.zone; },
+  state() {
+    const d = this.dir;
+    const jx = d === 'right' ? 100 : d === 'left' ? -100 : 0, jy = d === 'up' ? 100 : d === 'down' ? -100 : 0;
+    return `IN ${this.ok ? 1 : 0} ${this.back ? 1 : 0} ${jx} ${jy}`;
+  },
+  push(line) {
+    if (!app.link || app.conn !== 'on') return;
+    if (this.q[this.q.length - 1] === line) return;  // 누르고 있다는 같은 소식이 아직 안 나감
+    this.q.push(line);
+    this.pump();
+  },
+  async pump() {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      while (this.q.length) {
+        const l = this.q.shift();
+        if (app.link && app.conn === 'on') await app.link.send(l);
+      }
+    } finally { this.busy = false; }
+  },
+  keep() {  // 누르고 있는 동안 계속 알림 (소식이 끊기면 테스터기가 뗀 것으로 쳐서 모터가 계속 돌지 않음)
+    if (this.timer || !this.held()) return;
+    this.timer = setInterval(() => {
+      if (!this.held() || app.conn !== 'on') { clearInterval(this.timer); this.timer = null; return; }
+      if (this.ok || this.back || this.dir) this.push(this.state());
+      if (this.zone) this.push(`TAP ${this.zone.scr} ${this.zone.idx} 2`);
+    }, KEEP_MS);
+  },
+  down(el) {
+    if (el.classList.contains('down')) return;
+    el.classList.add('down');
+    if (el.dataset.dir) { this.dirs = this.dirs.filter((d) => d !== el.dataset.dir); this.dirs.push(el.dataset.dir); }
+    else this.keys.add(el.dataset.key);
+    this.push(this.state());
+    this.keep();
+  },
+  up(el) {
+    if (!el.classList.contains('down')) return;
+    el.classList.remove('down');
+    if (el.dataset.dir) this.dirs = this.dirs.filter((d) => d !== el.dataset.dir);
+    else this.keys.delete(el.dataset.key);
+    this.push(this.state());
+  },
+  tapDown(z) {
+    this.push(`TAP ${mirror.scr} ${z.idx} 1`);
+    if (z.p) { this.zone = { scr: mirror.scr, idx: z.idx }; this.keep(); }
+  },
+  tapUp() {
+    if (!this.zone) return;
+    this.push(`TAP ${this.zone.scr} ${this.zone.idx} 0`);
+    this.zone = null;
+  },
+  releaseAll() {  // 창을 떠나거나 가리면 누르고 있던 것을 모두 뗌
+    const was = this.ok || this.back || !!this.dir;
+    document.querySelectorAll('#mirror .key.down').forEach((el) => el.classList.remove('down'));
+    this.keys.clear(); this.dirs = [];
+    if (was) this.push(this.state());
+    this.tapUp();
+    if (mirror.press) { mirror.press = null; mirror.drawSoon(); }
+  },
+  clear() {  // 연결이 끊김: 보낼 것도 버림 (테스터기도 끊기면 다 뗌)
+    document.querySelectorAll('#mirror .key.down').forEach((el) => el.classList.remove('down'));
+    this.keys.clear(); this.dirs = []; this.zone = null; this.q = [];
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+  }
+};
+
+function setupMirror() {
+  const cv = $('#lcd');
+  mirror.cv = cv;
+  mirror.ctx = cv.getContext('2d');
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const z = mirror.hit(e);
+    if (!z) return;
+    e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch { /* 없어도 됨 */ }
+    mirror.press = z;
+    remote.tapDown(z);
+    mirror.draw();
+  });
+  const lift = () => {
+    if (!mirror.press && !remote.zone) return;
+    remote.tapUp();
+    mirror.press = null;
+    mirror.drawSoon();
+  };
+  cv.addEventListener('pointerup', lift);
+  cv.addEventListener('pointercancel', lift);
+  cv.addEventListener('lostpointercapture', lift);
+  cv.addEventListener('pointermove', (e) => { if (!mirror.press) cv.classList.toggle('can', !!mirror.hit(e)); });
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.querySelectorAll('#mirror .key').forEach((el) => {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch { /* 없어도 됨 */ }
+      remote.down(el);
+    });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) el.addEventListener(ev, () => remote.up(el));
+    el.addEventListener('keydown', (e) => {
+      if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); remote.down(el); }
+    });
+    el.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); remote.up(el); } });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+  window.addEventListener('blur', () => remote.releaseAll());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) remote.releaseAll(); });
+  window.addEventListener('resize', () => mirror.drawSoon());
 }
 
 /* ───────────── 테스트 한 번을 모으는 곳 ───────────── */
@@ -823,6 +1199,7 @@ const app = {
 const rec = new Recorder();
 
 function onLine(line) {
+  if (line[0] === '~') { mirror.line(line); return; }  // 테스터기 화면
   const p = line.trim().split(/\s+/);
   const k = p[0];
   if (k === 'CFG' && p.length >= 11) {
@@ -864,6 +1241,7 @@ const linkHandler = {
   state(s, name, tries) {
     app.conn = s;
     if (name) app.devName = name;
+    if (s !== 'on') { remote.clear(); mirror.reset(); }
     if (s === 'off') { app.devCfg = null; if (tries === -1) toast('테스터기와 연결이 끊겼어요. 다시 연결을 누르세요.'); }
     render.conn(tries);
     render.device();
@@ -912,7 +1290,17 @@ const render = {
         ...(c.acc ? [['가속도', trim(c.acc, 0) + ' rpm/초']] : [])
       ].map(([k, v]) => `<span class="chip"><i>${k}</i>${esc(v)}</span>`).join('');
     }
+    this.mirror();
     this.live();
+  },
+  mirror() {
+    const on = app.conn === 'on';
+    const has = on && !!mirror.frame;
+    const box = $('#mirror');
+    const was = !box.hidden;
+    box.hidden = !has;
+    $('#mirrorOld').hidden = !(on && !has && app.devVer && verLess(app.devVer, MIRROR_VER));
+    if (has && !was) mirror.drawSoon();
   },
   liveSoon() {
     if (this.pending) return;
@@ -1090,6 +1478,7 @@ function startDemo() {
 }
 
 /* ───────────── 시작 ───────────── */
+setupMirror();
 $('#tabIn').onclick = () => setSignUp(false);
 $('#tabUp').onclick = () => setSignUp(true);
 $('#formAuth').onsubmit = submitAuth;
@@ -1153,7 +1542,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
   setSignUp(false);
   render.conn();
   await loadHistory();
-  window.__gt = { app, rec, onLine, summarize, chartSVG };  // 시험용
+  window.__gt = { app, rec, onLine, summarize, chartSVG, mirror, remote };  // 시험용
 })();
 </script>
 </body>
