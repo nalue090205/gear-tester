@@ -142,38 +142,98 @@ main { max-width: 1180px; margin: 0 auto; padding: 20px; }
 
 /* 테스터기 화면 (연결하면 테스터기 LCD가 그대로 보이고, 눌러서 조작) */
 .mirror {
-  display: grid; justify-items: center; gap: 14px;
+  display: grid; justify-items: center; gap: 12px;
   margin: 0 0 16px; padding: 16px 0 14px;
   border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
 }
+/* 테스터기 앞면: 실제 테스터기를 위에서 본 모양 (화면, 조이스틱 모듈, 뒤로 버튼) */
+.body {
+  width: min(304px, 100%); display: grid; justify-items: center; gap: 18px;
+  padding: 16px 16px 20px; border-radius: 30px;
+  background: linear-gradient(180deg, #30353C 0%, #23272C 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 -3px 0 rgba(0, 0, 0, .25), 0 10px 22px -8px rgba(16, 20, 24, .5);
+}
 .lcd {
-  width: min(272px, 100%); aspect-ratio: 1 / 1; padding: 10px; border-radius: 50%;
-  background: radial-gradient(circle at 50% 30%, #3B424B, #1A1E23 72%);
-  box-shadow: 0 1px 3px rgba(16, 20, 24, .28), inset 0 0 0 1px rgba(255, 255, 255, .07);
+  width: 100%; aspect-ratio: 1 / 1; padding: 10px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #3B424B, #16191D 72%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), inset 0 2px 4px rgba(0, 0, 0, .5);
 }
 .lcd canvas {
   display: block; width: 100%; height: 100%; border-radius: 50%; background: #000;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .lcd canvas.can { cursor: pointer; }
-.pad { display: flex; align-items: center; justify-content: center; gap: 22px; flex-wrap: wrap; }
-.dpad { display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); gap: 4px; }
-.key {
-  display: grid; place-items: center; padding: 0;
-  border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--panel);
-  font-weight: 600; font-size: 14px; color: var(--ink); cursor: pointer;
-  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+.controls {
+  display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center;
+  column-gap: 46px; row-gap: 9px;
 }
-.key:hover { background: var(--well); }
-.key.down { background: var(--ink); border-color: var(--ink); color: #fff; }
-.key svg { width: 18px; height: 18px; }
-.k-up { grid-column: 2; grid-row: 1; }
-.k-left { grid-column: 1; grid-row: 2; }
-.k-ok { grid-column: 2; grid-row: 2; border-radius: 50%; font-size: 13.5px; }
-.k-right { grid-column: 3; grid-row: 2; }
-.k-down { grid-column: 2; grid-row: 3; }
-.side-keys { display: grid; gap: 8px; }
-.side-keys .key { min-height: 46px; padding: 0 16px; }
+.ctl-label { font-size: 12.5px; font-weight: 600; color: #AAB2BB; text-align: center; }
+.stick, .pbtn, .keycap { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.stick:focus-visible, .pbtn:focus-visible, .keycap:focus-visible { outline: 2px solid #8FB4FF; outline-offset: 4px; }
+/* 조이스틱 모듈: 검은 기판, 흰 원 인쇄, 구멍 4개, 가운데 검은 손잡이 */
+.stick {
+  position: relative; width: 116px; height: 116px; border-radius: 12px; cursor: grab;
+  background: linear-gradient(160deg, #1E2226, #121417);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05), 0 2px 5px rgba(0, 0, 0, .45);
+}
+.stick.drag { cursor: grabbing; }
+.stick .hole {
+  position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #08090A;
+  box-shadow: 0 0 0 2px #868F99, inset 0 1px 2px rgba(0, 0, 0, .8);
+}
+.stick .ring { position: absolute; inset: 13px; border-radius: 50%; border: 1.5px solid rgba(232, 236, 240, .5); }
+.stick .well {
+  position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+  background: radial-gradient(circle, #050607 52%, #262B30 100%); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .8);
+}
+.stick .cap {
+  position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #646B75 0%, #2E3238 36%, #131518 70%);
+  box-shadow: 0 5px 9px rgba(0, 0, 0, .6), inset 0 -3px 4px rgba(0, 0, 0, .55), inset 0 1px 1px rgba(255, 255, 255, .14);
+  transition: transform .14s cubic-bezier(.3, 1.4, .5, 1);
+}
+.stick .cap::after {  /* 손잡이 윗면: 살짝 오목하고 미끄럼 방지 홈 */
+  content: ""; position: absolute; inset: 9px; border-radius: 50%;
+  background: repeating-radial-gradient(circle, rgba(255, 255, 255, .06) 0 1px, transparent 1px 4px);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, .45);
+}
+.stick.drag .cap { transition: none; }
+.stick.press .cap {
+  transform: scale(.92); transition: transform .05s;
+  background: radial-gradient(circle at 40% 36%, #4C535B 0%, #272B30 40%, #0F1113 74%);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .6), inset 0 2px 5px rgba(0, 0, 0, .7);
+}
+/* 뒤로 버튼: 12mm 둥근 푸시 버튼 (검은 테두리 + 둥근 검은 머리) */
+.pbtn {
+  position: relative; width: 66px; height: 66px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 50% 35%, #42484F, #1B1E22 68%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), inset 0 -2px 4px rgba(0, 0, 0, .5), 0 3px 6px rgba(0, 0, 0, .45);
+}
+.pbtn .pcap {
+  position: absolute; inset: 11px; border-radius: 50%;
+  background: radial-gradient(circle at 37% 30%, #6B737C 0%, #30353B 40%, #121417 74%);
+  box-shadow: 0 3px 5px rgba(0, 0, 0, .65), inset 0 -2px 3px rgba(0, 0, 0, .5);
+  transition: transform .06s ease, box-shadow .06s ease;
+}
+.pbtn.down .pcap {
+  transform: scale(.9) translateY(1px);
+  background: radial-gradient(circle at 42% 38%, #4E555D 0%, #272B30 44%, #0E1012 78%);
+  box-shadow: 0 0 1px rgba(0, 0, 0, .6), inset 0 3px 5px rgba(0, 0, 0, .75);
+}
+/* 확인+뒤로: 두 버튼을 같이 누르는 것 (테스터기에는 없는 글자 키) */
+.keycap {
+  height: 44px; min-width: 138px; padding: 0 20px; margin-bottom: 5px; border: 0; border-radius: 12px; cursor: pointer;
+  font: 600 15px/1 var(--font); color: #EEF1F4;
+  background: linear-gradient(180deg, #4C535C 0%, #3A4048 100%);
+  box-shadow: 0 5px 0 #121417, 0 8px 12px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .16);
+  transition: transform .06s ease, box-shadow .06s ease;
+}
+.keycap.down {
+  transform: translateY(4px);
+  background: linear-gradient(180deg, #41474F 0%, #343940 100%);
+  box-shadow: 0 1px 0 #121417, 0 2px 4px rgba(0, 0, 0, .35), inset 0 2px 4px rgba(0, 0, 0, .35);
+}
+@media (prefers-reduced-motion: reduce) { .stick .cap, .pbtn .pcap, .keycap { transition: none; } }
 .mirror-note { text-align: center; max-width: 36ch; }
 .mirror-old { margin: 0 0 14px; }
 
@@ -300,21 +360,21 @@ table.ev td:first-child { color: var(--ink-3); white-space: nowrap; width: 72px;
           <button class="btn quiet" id="btnDemo" type="button">기기 없이 체험해 보기</button>
         </div>
         <div class="mirror" id="mirror" hidden>
-          <div class="lcd"><canvas id="lcd" width="240" height="240" role="img" aria-label="테스터기 화면. 줄이나 버튼을 누르면 테스터기에서 눌려요"></canvas></div>
-          <div class="pad" role="group" aria-label="테스터기 버튼">
-            <div class="dpad">
-              <button class="key k-up" type="button" data-dir="up" aria-label="위"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 11.5 9 6.5l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              <button class="key k-left" type="button" data-dir="left" aria-label="왼쪽"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M11.5 4 6.5 9l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              <button class="key k-ok" type="button" data-key="ok">확인</button>
-              <button class="key k-right" type="button" data-dir="right" aria-label="오른쪽"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M6.5 4l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              <button class="key k-down" type="button" data-dir="down" aria-label="아래"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 6.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div class="body" role="group" aria-label="테스터기">
+            <div class="lcd"><canvas id="lcd" width="240" height="240" role="img" aria-label="테스터기 화면. 줄이나 버튼을 누르면 테스터기에서 눌려요"></canvas></div>
+            <div class="controls">
+              <div class="stick" id="stick" tabindex="0" role="button" aria-label="조이스틱. 끌면 그 방향으로 밀고, 그냥 누르면 확인이에요. 방향키와 Enter로도 돼요">
+                <i class="hole" style="left:7px;top:7px"></i><i class="hole" style="right:7px;top:7px"></i>
+                <i class="hole" style="left:7px;bottom:7px"></i><i class="hole" style="right:7px;bottom:7px"></i>
+                <span class="ring"></span><span class="well"></span><span class="cap" id="stickCap"></span>
+              </div>
+              <button class="pbtn" type="button" data-key="back" aria-label="뒤로"><span class="pcap"></span></button>
+              <span class="ctl-label">조이스틱</span>
+              <span class="ctl-label">뒤로</span>
             </div>
-            <div class="side-keys">
-              <button class="key" type="button" data-key="back">뒤로</button>
-              <button class="key" type="button" data-key="both">확인+뒤로</button>
-            </div>
+            <button class="keycap" type="button" data-key="both">확인+뒤로</button>
           </div>
-          <p class="small muted mirror-note">화면을 누르거나 아래 버튼을 쓰면 테스터기에서 조작한 것과 같아요. 길게 누르기도 돼요.</p>
+          <p class="small muted mirror-note">화면을 누르거나 조이스틱·버튼을 쓰면 테스터기에서 조작한 것과 같아요. 조이스틱은 끌면 그 방향으로 밀고, 그냥 누르면 확인이에요.</p>
         </div>
         <p class="small muted mirror-old" id="mirrorOld" hidden>테스터기 펌웨어를 2.5.0으로 올리면 테스터기 화면이 여기에도 보여요.</p>
         <div class="chips" id="devCfg" hidden></div>
@@ -833,31 +893,35 @@ const mirror = {
   }
 };
 
-// 사이트에서 누른 것을 테스터기로 (한 줄씩 차례로. 같은 줄이 이미 기다리고 있으면 또 넣지 않음)
+// 사이트에서 누른 것을 테스터기로 (한 줄씩 차례로).
+// 조이스틱을 끄는 동안은 테스터기가 똑같이 받아들이는 구간(방향 + 가운데·조금·반쯤·많이)의 소식을 마지막 것 하나로 줄여서 밀리지 않게
 const remote = {
-  keys: new Set(), dirs: [], zone: null, q: [], busy: false, timer: null,
+  keys: new Set(), jx: 0, jy: 0, zone: null, q: [], busy: false, timer: null,
   get ok() { return this.keys.has('ok') || this.keys.has('both'); },
   get back() { return this.keys.has('back') || this.keys.has('both'); },
-  get dir() { return this.dirs[this.dirs.length - 1] || ''; },
-  held() { return this.ok || this.back || !!this.dir || !!this.zone; },
-  state() {
-    const d = this.dir;
-    const jx = d === 'right' ? 100 : d === 'left' ? -100 : 0, jy = d === 'up' ? 100 : d === 'down' ? -100 : 0;
-    return `IN ${this.ok ? 1 : 0} ${this.back ? 1 : 0} ${jx} ${jy}`;
+  held() { return this.ok || this.back || this.jx !== 0 || this.jy !== 0 || !!this.zone; },
+  state() { return `IN ${this.ok ? 1 : 0} ${this.back ? 1 : 0} ${this.jx} ${this.jy}`; },
+  kind() {
+    const m = Math.hypot(this.jx, this.jy);
+    const band = m < 15 ? 0 : m < 30 ? 1 : m < 55 ? 2 : 3;  // 테스터기: 15% 아래는 안 밀린 것, 30%·55%에서 메뉴가 움직임
+    const dir = !band ? '' : Math.abs(this.jx) >= Math.abs(this.jy) ? (this.jx > 0 ? 'R' : 'L') : (this.jy > 0 ? 'U' : 'D');
+    return `IN${this.ok ? 1 : 0}${this.back ? 1 : 0}${dir}${band}`;
   },
-  push(line) {
+  push(line, kind = '') {
     if (!app.link || app.conn !== 'on') return;
-    if (this.q[this.q.length - 1] === line) return;  // 누르고 있다는 같은 소식이 아직 안 나감
-    this.q.push(line);
+    const last = this.q[this.q.length - 1];
+    if (last && (last.l === line || (kind && last.k === kind))) { last.l = line; return; }  // 아직 안 나간 같은 종류는 새것으로
+    this.q.push({ l: line, k: kind });
     this.pump();
   },
+  send() { this.push(this.state(), this.kind()); this.keep(); },
   async pump() {
     if (this.busy) return;
     this.busy = true;
     try {
       while (this.q.length) {
-        const l = this.q.shift();
-        if (app.link && app.conn === 'on') await app.link.send(l);
+        const it = this.q.shift();
+        if (app.link && app.conn === 'on') await app.link.send(it.l);
       }
     } finally { this.busy = false; }
   },
@@ -865,24 +929,25 @@ const remote = {
     if (this.timer || !this.held()) return;
     this.timer = setInterval(() => {
       if (!this.held() || app.conn !== 'on') { clearInterval(this.timer); this.timer = null; return; }
-      if (this.ok || this.back || this.dir) this.push(this.state());
+      if (this.ok || this.back || this.jx || this.jy) this.push(this.state(), this.kind());
       if (this.zone) this.push(`TAP ${this.zone.scr} ${this.zone.idx} 2`);
     }, KEEP_MS);
   },
-  down(el) {
+  down(el) {  // 뒤로, 확인+뒤로
     if (el.classList.contains('down')) return;
     el.classList.add('down');
-    if (el.dataset.dir) { this.dirs = this.dirs.filter((d) => d !== el.dataset.dir); this.dirs.push(el.dataset.dir); }
-    else this.keys.add(el.dataset.key);
-    this.push(this.state());
-    this.keep();
+    this.keys.add(el.dataset.key);
+    this.send();
   },
   up(el) {
     if (!el.classList.contains('down')) return;
     el.classList.remove('down');
-    if (el.dataset.dir) this.dirs = this.dirs.filter((d) => d !== el.dataset.dir);
-    else this.keys.delete(el.dataset.key);
-    this.push(this.state());
+    this.keys.delete(el.dataset.key);
+    this.send();
+  },
+  click() {  // 확인을 눌렀다 뗌 (아주 짧아도 테스터기가 0.08초는 누른 것으로 침)
+    this.keys.add('ok'); this.send();
+    this.keys.delete('ok'); this.send();
   },
   tapDown(z) {
     this.push(`TAP ${mirror.scr} ${z.idx} 1`);
@@ -894,17 +959,103 @@ const remote = {
     this.zone = null;
   },
   releaseAll() {  // 창을 떠나거나 가리면 누르고 있던 것을 모두 뗌
-    const was = this.ok || this.back || !!this.dir;
-    document.querySelectorAll('#mirror .key.down').forEach((el) => el.classList.remove('down'));
-    this.keys.clear(); this.dirs = [];
-    if (was) this.push(this.state());
+    const was = this.ok || this.back || this.jx !== 0 || this.jy !== 0;
+    document.querySelectorAll('#mirror [data-key].down').forEach((el) => el.classList.remove('down'));
+    this.keys.clear(); this.jx = 0; this.jy = 0;
+    stick.reset();
+    if (was) this.send();
     this.tapUp();
     if (mirror.press) { mirror.press = null; mirror.drawSoon(); }
   },
   clear() {  // 연결이 끊김: 보낼 것도 버림 (테스터기도 끊기면 다 뗌)
-    document.querySelectorAll('#mirror .key.down').forEach((el) => el.classList.remove('down'));
-    this.keys.clear(); this.dirs = []; this.zone = null; this.q = [];
+    document.querySelectorAll('#mirror [data-key].down').forEach((el) => el.classList.remove('down'));
+    this.keys.clear(); this.jx = 0; this.jy = 0; this.zone = null; this.q = [];
+    stick.reset();
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
+  }
+};
+
+// 조이스틱: 손잡이를 끌면 그 방향으로 민 것 (많이 끌수록 많이 = 제어 화면에서 더 빨리 돎),
+// 끌지 않고 누르면 조이스틱 버튼 = 확인 (짧게 = 한 번, 그대로 누르고 있으면 길게 누르기)
+const stick = {
+  el: null, cap: null, mode: '', id: null, x0: 0, y0: 0, timer: null, keyDir: '', keyOk: false,
+  TRAVEL: 40,    // 이만큼(px) 끌면 끝까지 민 것
+  CAP: 24,       // 손잡이가 움직여 보이는 거리(px)
+  MOVE: 6,       // 이보다 덜 움직이면 끈 게 아니라 누른 것
+  HOLD_MS: 180,  // 움직이지 않고 이만큼 누르고 있으면 확인을 누르기 시작
+  show(vx, vy) {
+    this.cap.style.transform = vx || vy ? `translate(${(vx * this.CAP).toFixed(1)}px, ${(-vy * this.CAP).toFixed(1)}px)` : '';
+  },
+  set(vx, vy) {  // -1~1, 위·오른쪽이 +
+    const m = Math.hypot(vx, vy);
+    if (m > 1) { vx /= m; vy /= m; }
+    this.show(vx, vy);
+    const jx = Math.round(vx * 100), jy = Math.round(vy * 100);
+    if (jx === remote.jx && jy === remote.jy) return;
+    remote.jx = jx; remote.jy = jy;
+    remote.send();
+  },
+  reset() {  // 손을 뗀 모양으로 (테스터기에 보내는 건 부른 쪽이 함)
+    clearTimeout(this.timer);
+    this.timer = null; this.mode = ''; this.id = null; this.keyDir = ''; this.keyOk = false;
+    if (this.el) { this.el.classList.remove('drag', 'press'); this.show(0, 0); }
+  },
+  down(e) {
+    if (e.button !== 0 || this.mode) return;
+    e.preventDefault();
+    try { this.el.setPointerCapture(e.pointerId); } catch { /* 없어도 됨 */ }
+    this.mode = 'wait'; this.id = e.pointerId; this.x0 = e.clientX; this.y0 = e.clientY;
+    this.timer = setTimeout(() => {
+      if (this.mode !== 'wait') return;
+      this.mode = 'press';
+      this.el.classList.add('press');
+      remote.keys.add('ok'); remote.send();
+    }, this.HOLD_MS);
+  },
+  move(e) {
+    if (e.pointerId !== this.id) return;
+    const dx = e.clientX - this.x0, dy = e.clientY - this.y0;
+    if (this.mode === 'wait' && Math.hypot(dx, dy) >= this.MOVE) {
+      clearTimeout(this.timer); this.timer = null;
+      this.mode = 'drag'; this.el.classList.add('drag');
+    }
+    if (this.mode === 'drag') this.set(dx / this.TRAVEL, -dy / this.TRAVEL);
+  },
+  up(e, cancel = false) {
+    if (e.pointerId !== this.id) return;
+    const m = this.mode;
+    clearTimeout(this.timer);
+    this.timer = null; this.mode = ''; this.id = null;
+    this.el.classList.remove('drag');
+    if (m === 'wait' && !cancel) {  // 짧게 누름 = 확인 한 번
+      this.el.classList.add('press');
+      setTimeout(() => { if (!this.mode) this.el.classList.remove('press'); }, 120);
+      remote.click();
+    } else if (m === 'press') {
+      this.el.classList.remove('press');
+      remote.keys.delete('ok'); remote.send();
+    } else if (m === 'drag') {
+      this.set(0, 0);  // 놓으면 가운데로 돌아감 (테스터기 조이스틱처럼)
+    }
+  },
+  key(e, down) {  // 키보드: 방향키 = 그 방향으로 끝까지, Enter·Space = 확인
+    const dirs = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    if (dirs[e.key]) {
+      e.preventDefault();
+      if (down && !e.repeat && !this.mode) { this.keyDir = e.key; this.set(...dirs[e.key]); }
+      else if (!down && this.keyDir === e.key) { this.keyDir = ''; this.set(0, 0); }
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (down && !e.repeat && !this.keyOk && !this.mode) {
+        this.keyOk = true; this.el.classList.add('press'); remote.keys.add('ok'); remote.send();
+      } else if (!down && this.keyOk) {
+        this.keyOk = false; this.el.classList.remove('press'); remote.keys.delete('ok'); remote.send();
+      }
+    }
+  },
+  blur() {  // 키보드로 누르던 중 다른 곳으로 가면 뗌
+    if (this.keyDir) { this.keyDir = ''; this.set(0, 0); }
+    if (this.keyOk) { this.keyOk = false; this.el.classList.remove('press'); remote.keys.delete('ok'); remote.send(); }
   }
 };
 
@@ -933,7 +1084,18 @@ function setupMirror() {
   cv.addEventListener('lostpointercapture', lift);
   cv.addEventListener('pointermove', (e) => { if (!mirror.press) cv.classList.toggle('can', !!mirror.hit(e)); });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
-  document.querySelectorAll('#mirror .key').forEach((el) => {
+  stick.el = $('#stick');
+  stick.cap = $('#stickCap');
+  stick.el.addEventListener('pointerdown', (e) => stick.down(e));
+  stick.el.addEventListener('pointermove', (e) => stick.move(e));
+  stick.el.addEventListener('pointerup', (e) => stick.up(e));
+  stick.el.addEventListener('lostpointercapture', (e) => stick.up(e));
+  stick.el.addEventListener('pointercancel', (e) => stick.up(e, true));
+  stick.el.addEventListener('keydown', (e) => stick.key(e, true));
+  stick.el.addEventListener('keyup', (e) => stick.key(e, false));
+  stick.el.addEventListener('blur', () => stick.blur());
+  stick.el.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.querySelectorAll('#mirror [data-key]').forEach((el) => {
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
       e.preventDefault();
@@ -1542,7 +1704,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
   setSignUp(false);
   render.conn();
   await loadHistory();
-  window.__gt = { app, rec, onLine, summarize, chartSVG, mirror, remote };  // 시험용
+  window.__gt = { app, rec, onLine, summarize, chartSVG, mirror, remote, stick };  // 시험용
 })();
 </script>
 </body>
