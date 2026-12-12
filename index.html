@@ -114,6 +114,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 20px; }
 .err { color: var(--red); font-size: 14px; min-height: 1.4em; margin: 2px 0 10px; }
 .banner { padding: 10px 14px; border-radius: var(--r-s); background: var(--amber-wash); color: var(--amber-ink); font-size: 14px; }
 .banner.info { background: var(--blue-wash); color: var(--blue-ink); }
+.banner.amp { margin-bottom: 12px; line-height: 1.55; }
+.banner.amp b { font-weight: 700; }
 
 /* ── 로그인 ── */
 .login { display: grid; place-items: start center; padding-top: 6vh; }
@@ -233,7 +235,24 @@ main { max-width: 1180px; margin: 0 auto; padding: 20px; }
   background: linear-gradient(180deg, #41474F 0%, #343940 100%);
   box-shadow: 0 1px 0 #121417, 0 2px 4px rgba(0, 0, 0, .35), inset 0 2px 4px rgba(0, 0, 0, .35);
 }
-@media (prefers-reduced-motion: reduce) { .stick .cap, .pbtn .pcap, .keycap { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .stick .cap, .pbtn .pcap, .keycap, .stickok .sw, .stickok .sw::after { transition: none; } }
+/* 조이스틱 버튼 켜기·끄기 (끄면 눌러도 확인이 안 되고 미는 것만 됨: 조금씩 밀 때) */
+.stickok {
+  justify-self: center; display: inline-flex; align-items: center; gap: 6px;
+  height: 24px; padding: 0 9px 0 6px; border-radius: 12px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06);
+  font: 600 11.5px/1 var(--font); color: #D5DBE1;
+}
+.stickok:hover { background: rgba(255, 255, 255, .13); }
+.stickok:focus-visible { outline: 2px solid #8FB4FF; outline-offset: 2px; }
+.stickok .sw { position: relative; flex: none; width: 22px; height: 12px; border-radius: 6px; background: #E0AA48; transition: background .15s; }
+.stickok .sw::after {
+  content: ''; position: absolute; top: 2px; left: 12px; width: 8px; height: 8px; border-radius: 50%;
+  background: #23272C; transition: left .15s;
+}
+.stickok[aria-pressed="false"] { color: #AAB2BB; }
+.stickok[aria-pressed="false"] .sw { background: #59616B; }
+.stickok[aria-pressed="false"] .sw::after { left: 2px; background: #C9CFD6; }
 /* 키 설정 (테스터기 앞면 오른쪽 위) */
 .keyset {
   position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 4px;
@@ -396,6 +415,7 @@ table.ev td:first-child { color: var(--ink-3); white-space: nowrap; width: 72px;
         <div class="card-head"><h2 id="hDev">테스터기</h2></div>
         <p class="dev-status" id="devStatus">연결하면 테스트할 때마다 자동으로 기록돼요.</p>
         <div class="banner" id="noBt" hidden>이 브라우저는 블루투스 연결이 안 돼요. 컴퓨터나 안드로이드 폰의 크롬·엣지에서 여세요. 기록 보기는 어디서나 돼요.</div>
+        <div class="banner amp" id="ampNote" role="note"><b>주의: 모터 드라이버(TB6600) 전류·전압</b> 전류는 최소 0.5A, 최대 3.5A (SW4~6으로 골라요). 전원 전압은 최소 9V, 최대 42V (DC)예요. 전류는 모터 라벨의 정격 전류 이하로 맞추세요. 정격보다 높으면 모터와 드라이버가 뜨거워져요.</div>
         <div class="dev-actions">
           <button class="btn primary" id="btnConnect" type="button">연결</button>
           <button class="btn" id="btnDisconnect" type="button" hidden>연결 끊기</button>
@@ -414,10 +434,11 @@ table.ev td:first-child { color: var(--ink-3); white-space: nowrap; width: 72px;
               <button class="pbtn" type="button" data-key="back" aria-label="뒤로"><span class="pcap"></span></button>
               <span class="ctl-label">조이스틱</span>
               <span class="ctl-label">뒤로</span>
+              <button class="stickok" type="button" id="btnStickOk" aria-pressed="true" aria-label="조이스틱 버튼 (끄면 눌러도 확인이 안 돼요)"><span class="sw" aria-hidden="true"></span><span class="t">버튼 켜짐</span></button>
             </div>
             <button class="keycap" type="button" data-key="both">확인+뒤로</button>
           </div>
-          <p class="small muted mirror-note">화면을 누르거나 조이스틱·버튼을 쓰면 테스터기에서 조작한 것과 같아요. 조이스틱은 끌면 그 방향으로 밀고, 그냥 누르면 확인이에요. 키 설정에서 키를 정하면 키보드로도 돼요.</p>
+          <p class="small muted mirror-note">화면을 누르거나 조이스틱·버튼을 쓰면 테스터기에서 조작한 것과 같아요. 조이스틱은 끌면 그 방향으로 밀고, 그냥 누르면 확인이에요. 조이스틱 아래 버튼을 끄면 눌러도 확인이 안 되고 미는 것만 돼요. 키 설정에서 키를 정하면 키보드로도 돼요.</p>
         </div>
         <p class="small muted mirror-old" id="mirrorOld" hidden>테스터기 펌웨어를 2.5.0으로 올리면 테스터기 화면이 여기에도 보여요.</p>
         <div class="chips" id="devCfg" hidden></div>
@@ -1047,6 +1068,7 @@ const stick = {
   CAP: 24,       // 손잡이가 움직여 보이는 거리(px)
   MOVE: 6,       // 이보다 덜 움직이면 끈 게 아니라 누른 것
   HOLD_MS: 180,  // 움직이지 않고 이만큼 누르고 있으면 확인을 누르기 시작
+  okOn: true,    // 조이스틱 버튼(누르면 확인). 끄면 눌러도 확인이 안 되고 처음부터 미는 것 (조금씩 밀 때)
   show(vx, vy) {
     this.cap.style.transform = vx || vy ? `translate(${(vx * this.CAP).toFixed(1)}px, ${(-vy * this.CAP).toFixed(1)}px)` : '';
   },
@@ -1068,7 +1090,9 @@ const stick = {
     if (e.button !== 0 || this.mode) return;  // 키보드로 미는 중(mode 'key')이면 마우스는 기다림
     e.preventDefault();
     try { this.el.setPointerCapture(e.pointerId); } catch { /* 없어도 됨 */ }
-    this.mode = 'wait'; this.id = e.pointerId; this.x0 = e.clientX; this.y0 = e.clientY;
+    this.id = e.pointerId; this.x0 = e.clientX; this.y0 = e.clientY;
+    if (!this.okOn) { this.mode = 'drag'; this.el.classList.add('drag'); return; }  // 버튼 꺼짐: 누른 자리부터 바로 미는 것
+    this.mode = 'wait';
     this.timer = setTimeout(() => {
       if (this.mode !== 'wait') return;
       this.mode = 'press';
@@ -1102,6 +1126,20 @@ const stick = {
       this.set(0, 0);  // 놓으면 가운데로 돌아감 (테스터기 조이스틱처럼)
     }
     kb.update();  // 그동안 키보드 방향 키를 누르고 있었으면 이어서 그 방향으로
+  },
+  setOk(on) {  // 조이스틱 버튼 켜기·끄기
+    this.okOn = on;
+    const b = $('#btnStickOk');
+    if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.querySelector('.t').textContent = on ? '버튼 켜짐' : '버튼 꺼짐'; }
+    if (this.el) {
+      this.el.setAttribute('aria-label', on ? '조이스틱. 끌면 그 방향으로 밀고, 그냥 누르면 확인이에요. 키 설정에서 키보드 키를 정하면 키보드로도 돼요'
+        : '조이스틱. 끌면 그 방향으로 밀어요. 버튼이 꺼져 있어서 눌러도 확인이 안 돼요');
+    }
+    if (!on && (this.mode === 'wait' || this.mode === 'press')) {  // 누르는 중에 끄면: 확인은 떼고 미는 것으로
+      clearTimeout(this.timer); this.timer = null;
+      if (this.mode === 'press') { this.el.classList.remove('press'); remote.keys.delete('ok'); remote.send(); }
+      this.mode = 'drag'; this.el.classList.add('drag');
+    }
   }
 };
 
@@ -1397,6 +1435,7 @@ function setupMirror() {
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   stick.el = $('#stick');
   stick.cap = $('#stickCap');
+  $('#btnStickOk').addEventListener('click', () => stick.setOk(!stick.okOn));
   stick.el.addEventListener('pointerdown', (e) => stick.down(e));
   stick.el.addEventListener('pointermove', (e) => stick.move(e));
   stick.el.addEventListener('pointerup', (e) => stick.up(e));
