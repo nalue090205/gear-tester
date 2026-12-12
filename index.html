@@ -148,7 +148,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 20px; }
 }
 /* 테스터기 앞면: 실제 테스터기를 위에서 본 모양 (화면, 조이스틱 모듈, 뒤로 버튼) */
 .body {
-  width: min(304px, 100%); display: grid; justify-items: center; gap: 18px;
+  position: relative; width: min(304px, 100%); display: grid; justify-items: center; gap: 18px;
   padding: 16px 16px 20px; border-radius: 30px;
   background: linear-gradient(180deg, #30353C 0%, #23272C 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 -3px 0 rgba(0, 0, 0, .25), 0 10px 22px -8px rgba(16, 20, 24, .5);
@@ -198,7 +198,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 20px; }
   box-shadow: inset 0 2px 3px rgba(0, 0, 0, .45);
 }
 .stick.drag .cap { transition: none; }
-.stick.press .cap {
+.stick.press .cap, .stick.kpress .cap {
   transform: scale(.92); transition: transform .05s;
   background: radial-gradient(circle at 40% 36%, #4C535B 0%, #272B30 40%, #0F1113 74%);
   box-shadow: 0 1px 3px rgba(0, 0, 0, .6), inset 0 2px 5px rgba(0, 0, 0, .7);
@@ -215,7 +215,7 @@ main { max-width: 1180px; margin: 0 auto; padding: 20px; }
   box-shadow: 0 3px 5px rgba(0, 0, 0, .65), inset 0 -2px 3px rgba(0, 0, 0, .5);
   transition: transform .06s ease, box-shadow .06s ease;
 }
-.pbtn.down .pcap {
+.pbtn.down .pcap, .pbtn.kdown .pcap {
   transform: scale(.9) translateY(1px);
   background: radial-gradient(circle at 42% 38%, #4E555D 0%, #272B30 44%, #0E1012 78%);
   box-shadow: 0 0 1px rgba(0, 0, 0, .6), inset 0 3px 5px rgba(0, 0, 0, .75);
@@ -234,6 +234,48 @@ main { max-width: 1180px; margin: 0 auto; padding: 20px; }
   box-shadow: 0 1px 0 #121417, 0 2px 4px rgba(0, 0, 0, .35), inset 0 2px 4px rgba(0, 0, 0, .35);
 }
 @media (prefers-reduced-motion: reduce) { .stick .cap, .pbtn .pcap, .keycap { transition: none; } }
+/* 키 설정 (테스터기 앞면 오른쪽 위) */
+.keyset {
+  position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 4px;
+  height: 24px; padding: 0 9px 0 7px; border-radius: 12px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06);
+  font: 600 11.5px/1 var(--font); color: #D5DBE1;
+}
+.keyset:hover { background: rgba(255, 255, 255, .13); }
+.keyset:focus-visible { outline: 2px solid #8FB4FF; outline-offset: 2px; }
+.keyset svg { width: 14px; height: 14px; flex: none; }
+.keydlg {
+  width: min(470px, calc(100vw - 28px)); padding: 22px 22px 18px; border: 0; border-radius: 16px;
+  background: var(--panel); color: var(--ink); box-shadow: 0 22px 60px rgba(16, 20, 24, .35);
+}
+.keydlg::backdrop { background: rgba(16, 20, 24, .45); }
+.keydlg h3 { margin: 0 0 6px; font-size: 18px; }
+.keydlg p { margin: 0; }
+.keyrows { margin: 14px 0 10px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto auto auto; }
+.keyrow {
+  display: grid; grid-column: 1 / -1; grid-template-columns: 1fr auto auto auto;
+  grid-template-columns: subgrid;  /* 줄마다 칸 너비를 맞춤 */
+  align-items: center; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--line);
+}
+.kname { font-weight: 600; font-size: 14.5px; }
+.kname i { font-style: normal; font-weight: 500; color: var(--ink-3); margin-left: 5px; font-size: 13px; }
+.kcap {
+  min-width: 86px; padding: 7px 10px; border-radius: 8px; text-align: center;
+  border: 1px solid var(--line-strong); border-bottom-width: 3px; background: var(--well);
+  font: 600 13px/1 var(--font); color: var(--ink); white-space: nowrap;
+}
+.kcap.none { color: var(--ink-3); font-weight: 500; border-bottom-width: 1px; }
+.keyrow.wait .kcap { border-color: var(--blue); color: var(--blue); background: var(--blue-wash); }
+.keyrow .btn { min-height: 32px; padding: 0 9px; }
+.keymsg { min-height: 1.3em; color: var(--blue-ink); }
+.keydlg-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
+@media (max-width: 420px) {
+  .keydlg { padding: 18px 16px 14px; }
+  .keyrow { gap: 4px; }
+  .kname i { display: block; margin: 2px 0 0; }
+  .kcap { min-width: 62px; padding: 7px 6px; }
+  .keyrow .btn { padding: 0 6px; }
+}
 .mirror-note { text-align: center; max-width: 36ch; }
 .mirror-old { margin: 0 0 14px; }
 
@@ -361,9 +403,10 @@ table.ev td:first-child { color: var(--ink-3); white-space: nowrap; width: 72px;
         </div>
         <div class="mirror" id="mirror" hidden>
           <div class="body" role="group" aria-label="테스터기">
+            <button class="keyset" type="button" id="btnKeys"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 6.6h1M7.5 6.6h1M11 6.6h1M4 9.6h8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>키 설정</button>
             <div class="lcd"><canvas id="lcd" width="240" height="240" role="img" aria-label="테스터기 화면. 줄이나 버튼을 누르면 테스터기에서 눌려요"></canvas></div>
             <div class="controls">
-              <div class="stick" id="stick" tabindex="0" role="button" aria-label="조이스틱. 끌면 그 방향으로 밀고, 그냥 누르면 확인이에요. 방향키와 Enter로도 돼요">
+              <div class="stick" id="stick" role="group" aria-label="조이스틱. 끌면 그 방향으로 밀고, 그냥 누르면 확인이에요. 키 설정에서 키보드 키를 정하면 키보드로도 돼요">
                 <i class="hole" style="left:7px;top:7px"></i><i class="hole" style="right:7px;top:7px"></i>
                 <i class="hole" style="left:7px;bottom:7px"></i><i class="hole" style="right:7px;bottom:7px"></i>
                 <span class="ring"></span><span class="well"></span><span class="cap" id="stickCap"></span>
@@ -374,7 +417,7 @@ table.ev td:first-child { color: var(--ink-3); white-space: nowrap; width: 72px;
             </div>
             <button class="keycap" type="button" data-key="both">확인+뒤로</button>
           </div>
-          <p class="small muted mirror-note">화면을 누르거나 조이스틱·버튼을 쓰면 테스터기에서 조작한 것과 같아요. 조이스틱은 끌면 그 방향으로 밀고, 그냥 누르면 확인이에요.</p>
+          <p class="small muted mirror-note">화면을 누르거나 조이스틱·버튼을 쓰면 테스터기에서 조작한 것과 같아요. 조이스틱은 끌면 그 방향으로 밀고, 그냥 누르면 확인이에요. 키 설정에서 키를 정하면 키보드로도 돼요.</p>
         </div>
         <p class="small muted mirror-old" id="mirrorOld" hidden>테스터기 펌웨어를 2.5.0으로 올리면 테스터기 화면이 여기에도 보여요.</p>
         <div class="chips" id="devCfg" hidden></div>
@@ -423,6 +466,15 @@ table.ev td:first-child { color: var(--ink-3); white-space: nowrap; width: 72px;
   </section>
 </main>
 
+<dialog class="keydlg" id="keyDlg" aria-labelledby="keyDlgTitle">
+  <h3 id="keyDlgTitle">키 설정</h3>
+  <p class="small muted">정한 키로 테스터기를 조작할 수 있어요. 마우스도 그대로 돼요. 이 아이디에 저장돼서 다시 들어와도 그대로예요.</p>
+  <div class="keyrows" id="keyRows"></div>
+  <p class="small keymsg" id="keyMsg" role="status" aria-live="polite"></p>
+  <p class="small muted">방향 키만 누르면 조이스틱을 반쯤 민 것과 같아요. 가속을 같이 누르고 있으면 테스터기에 설정한 가속도로 점점 빨라져서, 끝까지 민 속도까지 올라가요. 가속을 떼면 처음 속도로 돌아가요.</p>
+  <div class="keydlg-foot"><button class="btn" type="button" id="keyClose">닫기</button></div>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
@@ -454,6 +506,9 @@ const FIREBASE_CONFIG = {
 };  // Firebase 프로젝트 gear-tester (2026-12-10에 만듦). null로 바꾸면 브라우저 저장 방식으로 돌아가요
 const FIREBASE_VER = '10.12.2';
 const ID_DOMAIN = 'gear-tester.app';   // 아이디를 로그인 주소 형식으로 바꿀 때 붙이는 뒷부분 (메일은 보내지 않음)
+// 키 설정은 클라우드에서 기록과 같은 곳(users/아이디/tests)에 이 이름으로 둬요. 규칙을 바꾸지 않아도 되고,
+// 시작 시각(startedAt)이 없어서 기록 목록에는 나오지 않아요
+const SETTINGS_DOC = '_settings';
 
 const NUS = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
@@ -567,6 +622,8 @@ class LocalStore {
     const all = (await this.list()).filter((r) => r.key !== key);
     localStorage.setItem(this.key(), JSON.stringify(all));
   }
+  async getKeys() { try { return JSON.parse(localStorage.getItem('gt.keys.' + this.user.id) || 'null'); } catch { return null; } }
+  async setKeys(map) { localStorage.setItem('gt.keys.' + this.user.id, JSON.stringify(map)); }
 }
 
 // 클라우드 (Firebase): 어느 컴퓨터에서나 같은 아이디로 로그인
@@ -609,10 +666,15 @@ class CloudStore {
   col() { return this.F.collection(this.db, 'users', this.user.uid, 'tests'); }
   async list() {
     const snap = await this.F.getDocs(this.F.query(this.col(), this.F.orderBy('startedAt', 'desc')));
-    return snap.docs.map((d) => d.data());
+    return snap.docs.map((d) => d.data()).filter((r) => r && r.key !== SETTINGS_DOC && typeof r.startedAt === 'number');
   }
   async save(rec) { await this.F.setDoc(this.F.doc(this.col(), rec.key), rec); }
   async remove(key) { await this.F.deleteDoc(this.F.doc(this.col(), key)); }
+  async getKeys() {
+    const d = await this.F.getDoc(this.F.doc(this.col(), SETTINGS_DOC));
+    return d.exists() ? (d.data().keys || null) : null;
+  }
+  async setKeys(map) { await this.F.setDoc(this.F.doc(this.col(), SETTINGS_DOC), { key: SETTINGS_DOC, kind: 'settings', keys: map, updatedAt: Date.now() }); }
 }
 
 /* ───────────── 블루투스 ───────────── */
@@ -897,8 +959,8 @@ const mirror = {
 // 조이스틱을 끄는 동안은 테스터기가 똑같이 받아들이는 구간(방향 + 가운데·조금·반쯤·많이)의 소식을 마지막 것 하나로 줄여서 밀리지 않게
 const remote = {
   keys: new Set(), jx: 0, jy: 0, zone: null, q: [], busy: false, timer: null,
-  get ok() { return this.keys.has('ok') || this.keys.has('both'); },
-  get back() { return this.keys.has('back') || this.keys.has('both'); },
+  get ok() { return this.keys.has('ok') || this.keys.has('both') || this.keys.has('kok'); },
+  get back() { return this.keys.has('back') || this.keys.has('both') || this.keys.has('kback'); },
   held() { return this.ok || this.back || this.jx !== 0 || this.jy !== 0 || !!this.zone; },
   state() { return `IN ${this.ok ? 1 : 0} ${this.back ? 1 : 0} ${this.jx} ${this.jy}`; },
   kind() {
@@ -962,6 +1024,7 @@ const remote = {
     const was = this.ok || this.back || this.jx !== 0 || this.jy !== 0;
     document.querySelectorAll('#mirror [data-key].down').forEach((el) => el.classList.remove('down'));
     this.keys.clear(); this.jx = 0; this.jy = 0;
+    kb.reset();
     stick.reset();
     if (was) this.send();
     this.tapUp();
@@ -970,6 +1033,7 @@ const remote = {
   clear() {  // 연결이 끊김: 보낼 것도 버림 (테스터기도 끊기면 다 뗌)
     document.querySelectorAll('#mirror [data-key].down').forEach((el) => el.classList.remove('down'));
     this.keys.clear(); this.jx = 0; this.jy = 0; this.zone = null; this.q = [];
+    kb.reset();
     stick.reset();
     if (this.timer) { clearInterval(this.timer); this.timer = null; }
   }
@@ -978,7 +1042,7 @@ const remote = {
 // 조이스틱: 손잡이를 끌면 그 방향으로 민 것 (많이 끌수록 많이 = 제어 화면에서 더 빨리 돎),
 // 끌지 않고 누르면 조이스틱 버튼 = 확인 (짧게 = 한 번, 그대로 누르고 있으면 길게 누르기)
 const stick = {
-  el: null, cap: null, mode: '', id: null, x0: 0, y0: 0, timer: null, keyDir: '', keyOk: false,
+  el: null, cap: null, mode: '', id: null, x0: 0, y0: 0, timer: null,
   TRAVEL: 40,    // 이만큼(px) 끌면 끝까지 민 것
   CAP: 24,       // 손잡이가 움직여 보이는 거리(px)
   MOVE: 6,       // 이보다 덜 움직이면 끈 게 아니라 누른 것
@@ -997,11 +1061,11 @@ const stick = {
   },
   reset() {  // 손을 뗀 모양으로 (테스터기에 보내는 건 부른 쪽이 함)
     clearTimeout(this.timer);
-    this.timer = null; this.mode = ''; this.id = null; this.keyDir = ''; this.keyOk = false;
+    this.timer = null; this.mode = ''; this.id = null;
     if (this.el) { this.el.classList.remove('drag', 'press'); this.show(0, 0); }
   },
   down(e) {
-    if (e.button !== 0 || this.mode) return;
+    if (e.button !== 0 || this.mode) return;  // 키보드로 미는 중(mode 'key')이면 마우스는 기다림
     e.preventDefault();
     try { this.el.setPointerCapture(e.pointerId); } catch { /* 없어도 됨 */ }
     this.mode = 'wait'; this.id = e.pointerId; this.x0 = e.clientX; this.y0 = e.clientY;
@@ -1037,27 +1101,274 @@ const stick = {
     } else if (m === 'drag') {
       this.set(0, 0);  // 놓으면 가운데로 돌아감 (테스터기 조이스틱처럼)
     }
-  },
-  key(e, down) {  // 키보드: 방향키 = 그 방향으로 끝까지, Enter·Space = 확인
-    const dirs = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
-    if (dirs[e.key]) {
-      e.preventDefault();
-      if (down && !e.repeat && !this.mode) { this.keyDir = e.key; this.set(...dirs[e.key]); }
-      else if (!down && this.keyDir === e.key) { this.keyDir = ''; this.set(0, 0); }
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      if (down && !e.repeat && !this.keyOk && !this.mode) {
-        this.keyOk = true; this.el.classList.add('press'); remote.keys.add('ok'); remote.send();
-      } else if (!down && this.keyOk) {
-        this.keyOk = false; this.el.classList.remove('press'); remote.keys.delete('ok'); remote.send();
-      }
-    }
-  },
-  blur() {  // 키보드로 누르던 중 다른 곳으로 가면 뗌
-    if (this.keyDir) { this.keyDir = ''; this.set(0, 0); }
-    if (this.keyOk) { this.keyOk = false; this.el.classList.remove('press'); remote.keys.delete('ok'); remote.send(); }
+    kb.update();  // 그동안 키보드 방향 키를 누르고 있었으면 이어서 그 방향으로
   }
 };
+
+/* ───────────── 키 설정: 조이스틱 방향·버튼·뒤로가기·가속을 키보드 키로 ─────────────
+   키는 KeyboardEvent.code(키보드의 자리)로 저장해요. 한/영 상태와 상관없이 같은 키로 돼요. 아이디마다 저장
+   (클라우드면 아이디에, 이 브라우저에도 같이)해서 껐다 켜도, 로그아웃했다 로그인해도 그대로예요. */
+const KEY_ACTIONS = [
+  { id: 'up', name: '위', tag: 'y' },
+  { id: 'down', name: '아래', tag: '-y' },
+  { id: 'right', name: '오른쪽', tag: 'x' },
+  { id: 'left', name: '왼쪽', tag: '-x' },
+  { id: 'ok', name: '버튼', tag: '조이스틱 누르기 = 확인' },
+  { id: 'back', name: '뒤로가기', tag: '' },
+  { id: 'accel', name: '가속', tag: '' }
+];
+// 정할 수 없는 키: Esc(그만두기)·Tab(칸 이동), 브라우저 단축키에 쓰는 Ctrl·Alt·Windows(⌘) 키 (Ctrl+W는 탭이 닫힘)
+const KEY_SKIP = new Set(['Escape', 'Tab', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight',
+  'OSLeft', 'OSRight', 'ContextMenu']);
+const KEY_LABEL = {
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Space', Enter: 'Enter', Backspace: 'Backspace',
+  ShiftLeft: '왼쪽 Shift', ShiftRight: '오른쪽 Shift', CapsLock: 'Caps Lock', Delete: 'Delete', Insert: 'Insert', Home: 'Home',
+  End: 'End', PageUp: 'Page Up', PageDown: 'Page Down', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']',
+  Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backquote: '`', Lang1: '한/영',
+  Lang2: '한자', NumpadEnter: '숫자패드 Enter', NumpadAdd: '숫자패드 +', NumpadSubtract: '숫자패드 -',
+  NumpadMultiply: '숫자패드 *', NumpadDivide: '숫자패드 /', NumpadDecimal: '숫자패드 .'
+};
+function keyName(code) {
+  if (!code) return '없음';
+  let m;
+  if ((m = /^Key([A-Z])$/.exec(code))) return m[1];
+  if ((m = /^Digit(\d)$/.exec(code))) return m[1];
+  if ((m = /^Numpad(\d)$/.exec(code))) return '숫자패드 ' + m[1];
+  return KEY_LABEL[code] || code;
+}
+const actName = (id) => (KEY_ACTIONS.find((a) => a.id === id) || {}).name || id;
+
+const keys = {
+  map: {},  // 동작 id → 키 code
+  clean(m) {
+    const out = {}, used = new Set();
+    if (m && typeof m === 'object') {
+      for (const a of KEY_ACTIONS) {
+        const c = m[a.id];
+        if (typeof c === 'string' && c && !KEY_SKIP.has(c) && !used.has(c)) { out[a.id] = c; used.add(c); }
+      }
+    }
+    return out;
+  },
+  actionFor(code) {
+    if (!code) return '';
+    for (const a of KEY_ACTIONS) if (this.map[a.id] === code) return a.id;
+    return '';
+  },
+  async load() {  // 로그인할 때: 이 브라우저에 있던 것 먼저, 아이디(클라우드)에 있는 것이 오면 그것으로
+    this.map = {};
+    const u = app.user;
+    if (u) {
+      try { this.map = this.clean(JSON.parse(localStorage.getItem('gt.keys.' + u.id) || 'null')); } catch { this.map = {}; }
+      try {
+        const m = await app.store.getKeys();
+        if (m && app.user === u) {
+          this.map = this.clean(m);
+          try { localStorage.setItem('gt.keys.' + u.id, JSON.stringify(this.map)); } catch { /* 저장 공간 */ }
+        }
+      } catch { /* 인터넷이 안 되면 이 브라우저에 있던 것을 씀 */ }
+    }
+    keyDlg.render();
+  },
+  async save() {
+    const u = app.user;
+    if (!u) return;
+    const map = { ...this.map };
+    try { localStorage.setItem('gt.keys.' + u.id, JSON.stringify(map)); } catch { /* 저장 공간 */ }
+    try { await app.store.setKeys(map); }
+    catch { keyDlg.say('이 브라우저에는 저장했지만 아이디에는 아직 저장하지 못했어요. 인터넷 연결을 확인하세요.'); }
+  },
+  reset() { this.map = {}; }
+};
+
+// 테스터기 조이스틱 속도 곡선 (펌웨어 jogHzFor와 같음): 15% 안은 멈춤, 그 위는 (민 정도)² 만큼, 최저 2%
+function speedFrac(d) { const m = Math.max(0, Math.min(1, (d - 0.15) / 0.85)); return 0.02 + 0.98 * m * m; }
+function deflectionFor(s) { const m = Math.sqrt(Math.max(0, (Math.min(1, s) - 0.02) / 0.98)); return 0.15 + 0.85 * m; }
+function topRpm(c) {  // 조이스틱 끝까지 = 모터 최고 속도 (펄스 한도가 더 낮으면 그만큼)
+  const byHz = c.maxHz > 0 && c.spr > 0 && c.micro > 0 ? (c.maxHz * 60) / (c.spr * c.micro) : Infinity;
+  const r = Math.min(c.maxRpm > 0 ? c.maxRpm : 300, byHz);
+  return Number.isFinite(r) && r > 0 ? r : 300;
+}
+
+// 키보드로 누르고 있는 것 → 사이트 조이스틱·버튼과 똑같이 테스터기로
+const kb = {
+  held: {}, codes: {}, boost: 0, timer: null, last: 0,  // codes: 지금 누르고 있는 키 → 그 키가 하는 일 (뗄 때 이것으로 찾음)
+  BASE: 0.6,  // 방향 키만 = 조이스틱을 반쯤 민 것 (메뉴는 넘어가고, 제어 화면에서는 천천히 돎)
+  dir() {
+    const h = this.held;
+    return [(h.right ? 1 : 0) - (h.left ? 1 : 0), (h.up ? 1 : 0) - (h.down ? 1 : 0)];
+  },
+  press(act, down) {
+    if (!!this.held[act] === down) return;
+    this.held[act] = down;
+    if (act === 'ok' || act === 'back') {
+      if (act === 'ok') { stick.el.classList.toggle('kpress', down); down ? remote.keys.add('kok') : remote.keys.delete('kok'); }
+      else { $('#mirror .pbtn').classList.toggle('kdown', down); down ? remote.keys.add('kback') : remote.keys.delete('kback'); }
+      remote.send();
+      return;
+    }
+    this.update();
+  },
+  update() {
+    const [x, y] = this.dir();
+    if (!x && !y) {  // 방향 키를 모두 뗌 (위+아래처럼 서로 반대도) = 가운데로
+      this.stop();
+      this.boost = 0;
+      if (stick.mode === 'key') { stick.mode = ''; stick.set(0, 0); }
+      return;
+    }
+    if (stick.mode && stick.mode !== 'key') return;  // 마우스로 잡고 있는 동안은 기다림
+    stick.mode = 'key';
+    if (this.held.accel) this.go(); else { this.stop(); this.boost = 0; }  // 가속을 떼면 처음 속도로
+    this.apply();
+  },
+  apply() {
+    const [x, y] = this.dir();
+    const n = Math.hypot(x, y) || 1, d = this.deflection();
+    stick.set((x / n) * d, (y / n) * d);
+  },
+  deflection() {  // 가속(boost 0~1)만큼 속도가 고르게 오르도록 곡선을 거꾸로 계산
+    const sb = speedFrac(this.BASE);
+    return deflectionFor(sb + (1 - sb) * this.boost);
+  },
+  go() {  // 가속: 처음 속도에서 최고 속도까지 테스터기에 설정한 가속도(rpm/초)로 점점
+    if (this.timer || this.boost >= 1) return;
+    this.last = performance.now();
+    this.timer = setInterval(() => {
+      const now = performance.now(), dt = (now - this.last) / 1000;
+      this.last = now;
+      const c = app.devCfg || {};
+      const acc = c.acc > 0 ? c.acc : 600;
+      const T = Math.max(0.25, (topRpm(c) * (1 - speedFrac(this.BASE))) / acc);  // 처음 → 최고 속도까지 걸리는 시간(초)
+      this.boost = Math.min(1, this.boost + dt / T);
+      this.apply();
+      if (this.boost >= 1) this.stop();
+    }, 40);
+  },
+  stop() { clearInterval(this.timer); this.timer = null; },
+  reset() {  // 모두 뗀 것으로 (테스터기에 보내는 건 부른 쪽이)
+    this.stop();
+    this.boost = 0;
+    this.held = {};
+    this.codes = {};
+    if (stick.mode === 'key') stick.mode = '';
+    if (stick.el) stick.el.classList.remove('kpress');
+    const b = document.querySelector('#mirror .pbtn');
+    if (b) b.classList.remove('kdown');
+  }
+};
+
+function keyAllowed(e) {
+  if (keyDlg.el && keyDlg.el.open) return false;           // 키 설정 창이 열려 있음
+  const box = $('#mirror');
+  if (app.conn !== 'on' || !mirror.frame || !box || box.hidden || !box.getClientRects().length) return false;  // 테스터기가 화면에 보일 때만
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return false;  // 글자를 쓰는 중
+  return !(e.ctrlKey || e.altKey || e.metaKey);  // Ctrl+R 같은 브라우저 단축키는 그대로
+}
+
+const keyDlg = {
+  el: null, wait: '', swallow: '',  // wait: 키를 기다리는 동작, swallow: 방금 정한 키 (떼는 것까지 여기서 받음)
+  open() {
+    remote.releaseAll();  // 누르고 있던 것은 뗌
+    this.wait = '';
+    this.say('');
+    this.render();
+    this.el.showModal();
+  },
+  close() { this.wait = ''; this.el.close(); },
+  say(t) { const m = $('#keyMsg'); if (m) m.textContent = t; },
+  render(focus = null) {
+    const box = $('#keyRows');
+    if (!box) return;
+    box.innerHTML = KEY_ACTIONS.map((a) => {
+      const code = keys.map[a.id], w = this.wait === a.id;
+      return `<div class="keyrow${w ? ' wait' : ''}" data-act="${a.id}">
+        <span class="kname">${a.name}${a.tag ? `<i>${esc(a.tag)}</i>` : ''}</span>
+        <kbd class="kcap${code || w ? '' : ' none'}">${w ? '키를 누르세요' : esc(keyName(code))}</kbd>
+        <button class="btn quiet kset" type="button">${w ? '취소' : '키 지정'}</button>
+        <button class="btn quiet kclr" type="button"${code ? '' : ' disabled'}>초기화</button>
+      </div>`;
+    }).join('');
+    if (focus) { const b = box.querySelector(`[data-act="${focus[0]}"] .${focus[1]}`); if (b && !b.disabled) b.focus(); }
+  },
+  async assign(act, code) {
+    const prev = keys.actionFor(code);
+    if (prev && prev !== act) delete keys.map[prev];
+    keys.map[act] = code;
+    this.wait = '';
+    this.render([act, 'kset']);
+    this.say(prev && prev !== act ? `${keyName(code)} 키는 '${actName(prev)}'에서 빼고 '${actName(act)}'에 정했어요.`
+      : `'${actName(act)}'에 ${keyName(code)} 키를 정했어요.`);
+    await keys.save();
+  },
+  async clear(act) {
+    delete keys.map[act];
+    this.wait = '';
+    this.render([act, 'kset']);
+    this.say(`'${actName(act)}' 키를 지웠어요.`);
+    await keys.save();
+  }
+};
+
+function setupKeys() {
+  keyDlg.el = $('#keyDlg');
+  $('#btnKeys').addEventListener('click', () => keyDlg.open());
+  $('#keyClose').addEventListener('click', () => keyDlg.close());
+  keyDlg.el.addEventListener('cancel', (e) => {  // Esc: 키를 기다리는 중이면 기다리기만 그만둠
+    if (keyDlg.wait) { e.preventDefault(); keyDlg.wait = ''; keyDlg.render(); keyDlg.say('키 지정을 그만뒀어요.'); }
+  });
+  keyDlg.el.addEventListener('close', () => { keyDlg.wait = ''; });
+  $('#keyRows').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    const row = e.target.closest('.keyrow');
+    if (!b || !row) return;
+    const act = row.dataset.act;
+    if (b.classList.contains('kset')) {
+      keyDlg.wait = keyDlg.wait === act ? '' : act;
+      keyDlg.say(keyDlg.wait ? `'${actName(act)}'에 쓸 키를 누르세요. (Esc = 그만두기)` : '');
+      keyDlg.render([act, 'kset']);
+    } else if (b.classList.contains('kclr')) {
+      keyDlg.clear(act);
+    }
+  });
+  // 키 지정: 창이 키를 기다리는 동안 누른 키는 무엇이든 여기서 받음 (조작으로는 안 감)
+  document.addEventListener('keydown', (e) => {
+    if (!keyDlg.wait || !keyDlg.el.open) return;
+    if (e.code === 'Escape') return;  // 창의 cancel에서 처리
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.repeat) return;
+    if (!e.code || KEY_SKIP.has(e.code)) {
+      keyDlg.say('Tab·Ctrl·Alt·Windows 키는 브라우저가 쓰는 키라서 정할 수 없어요. 다른 키를 누르세요.');
+      return;
+    }
+    keyDlg.swallow = e.code;
+    keyDlg.assign(keyDlg.wait, e.code);
+  }, true);
+  document.addEventListener('keyup', (e) => {
+    if (!keyDlg.swallow || e.code !== keyDlg.swallow) return;
+    keyDlg.swallow = '';
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+  // 조작: 정한 키를 누르고 있는 동안 = 사이트 조이스틱·버튼을 누르고 있는 것
+  document.addEventListener('keydown', (e) => {
+    if (kb.codes[e.code]) { e.preventDefault(); return; }  // 누르고 있어서 반복해 들어오는 것
+    const act = keys.actionFor(e.code);
+    if (!act || !keyAllowed(e)) return;
+    e.preventDefault();
+    kb.codes[e.code] = act;
+    kb.press(act, true);
+  });
+  document.addEventListener('keyup', (e) => {
+    const act = kb.codes[e.code];  // 누를 때 정한 일로 뗌 (그사이 키 설정이 바뀌어도 남지 않음)
+    if (!act) return;
+    delete kb.codes[e.code];
+    e.preventDefault();
+    kb.press(act, false);
+  });
+}
 
 function setupMirror() {
   const cv = $('#lcd');
@@ -1091,9 +1402,6 @@ function setupMirror() {
   stick.el.addEventListener('pointerup', (e) => stick.up(e));
   stick.el.addEventListener('lostpointercapture', (e) => stick.up(e));
   stick.el.addEventListener('pointercancel', (e) => stick.up(e, true));
-  stick.el.addEventListener('keydown', (e) => stick.key(e, true));
-  stick.el.addEventListener('keyup', (e) => stick.key(e, false));
-  stick.el.addEventListener('blur', () => stick.blur());
   stick.el.addEventListener('contextmenu', (e) => e.preventDefault());
   document.querySelectorAll('#mirror [data-key]').forEach((el) => {
     el.addEventListener('pointerdown', (e) => {
@@ -1104,9 +1412,11 @@ function setupMirror() {
     });
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) el.addEventListener(ev, () => remote.up(el));
     el.addEventListener('keydown', (e) => {
-      if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); remote.down(el); }
+      if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && !keys.actionFor(e.code)) { e.preventDefault(); remote.down(el); }
     });
-    el.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); remote.up(el); } });
+    el.addEventListener('keyup', (e) => {
+      if ((e.key === ' ' || e.key === 'Enter') && !keys.actionFor(e.code)) { e.preventDefault(); remote.up(el); }
+    });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   });
   window.addEventListener('blur', () => remote.releaseAll());
@@ -1568,6 +1878,7 @@ async function submitAuth(e) {
 }
 
 async function loadHistory() {
+  keys.load();  // 이 아이디의 키 설정
   try { app.history = app.user ? await app.store.list() : []; }
   catch { app.history = []; toast('기록을 불러오지 못했어요. 인터넷 연결을 확인하세요.'); }
   render.views();
@@ -1601,6 +1912,7 @@ async function logout() {
   await rec.chain;
   await app.store.signOut();
   app.user = null; app.history = []; app.detailKey = null; rec.cur = null;
+  keys.reset(); kb.reset();
   setSignUp(false);
   $('#inPw').value = ''; $('#inPw2').value = '';
   render.views();
@@ -1641,6 +1953,7 @@ function startDemo() {
 
 /* ───────────── 시작 ───────────── */
 setupMirror();
+setupKeys();
 $('#tabIn').onclick = () => setSignUp(false);
 $('#tabUp').onclick = () => setSignUp(true);
 $('#formAuth').onsubmit = submitAuth;
@@ -1704,7 +2017,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWor
   setSignUp(false);
   render.conn();
   await loadHistory();
-  window.__gt = { app, rec, onLine, summarize, chartSVG, mirror, remote, stick };  // 시험용
+  window.__gt = { app, rec, onLine, summarize, chartSVG, mirror, remote, stick, keys, kb, keyDlg };  // 시험용
 })();
 </script>
 </body>
